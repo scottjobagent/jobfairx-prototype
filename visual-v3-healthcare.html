@@ -7188,7 +7188,7 @@ var C=[
   );
 })();
 
-var PILLS=[{k:'',l:'All'},{k:'sourced',l:'Applied'},{k:'invited',l:'Invited'},{k:'requested',l:'Requested'},{k:'scheduled',l:'Scheduled'},{k:'interviewed',l:'Interviewed'},{k:'noshow',l:'Couldn’t make it'},{k:'declined',l:'Declined'}];
+var PILLS=[{k:'',l:'All'},{k:'sourced',l:'Applied'},{k:'requested',l:'Requested'},{k:'scheduled',l:'Scheduled'},{k:'interviewed',l:'Interviewed'},{k:'noshow',l:'Couldn’t make it'},{k:'declined',l:'Declined'}];
 var STAGEL={sourced:'Applied',invited:'Invited',requested:'Requested',scheduled:'Scheduled',interviewed:'Interviewed',noshow:'Couldn’t make it',declined:'Declined'};
 var pill='', sel=null, evScope='', secOpen={iv:1,q:1,sq:1,ex:1,ed:1,res:1}, ptab='app', menu=false, stpop=false, scopeOpen=false;
 var sortBy='Interview time (earliest first)', jobFil=[], rateFil=[], evdFil=[], openMenu='', selRows=[], q='';
@@ -7692,7 +7692,7 @@ function headHtml(c){
 function ivTabHtml(c){
   if(c.stage==='sourced'||c.stage==='invited'){ var f=esc(c.n.split(' ')[0]);
     return c.stage==='sourced'
-      ? '<div class="mx-empty"><h3>No interviews yet</h3><p>'+f+' applied for your '+esc(c.job)+' job for the '+esc(EVS[c.ev].n)+' on '+esc(c.matched||'')+'. Our three scheduling texts went out, and no time has been picked yet.</p>'+btn('pri','CXX.srcInvite('+c.id+')','Invite to interview','send')+'</div>'
+      ? '<div class="mx-empty"><h3>No interviews yet</h3><p>'+f+' applied for your '+esc(c.job)+' job for the '+esc(EVS[c.ev].n)+' on '+esc(c.matched||'')+'. Our three scheduling texts went out, and '+f+' hasn’t requested an interview yet.</p></div>'
       : '<div class="mx-empty"><h3>Invited, no time picked yet</h3><p>You invited '+f+' on '+esc(c.sent||'')+'. View messages shows every message and what happened.</p>'+btn('pri','CXX.srcPanel('+c.id+')','View messages','msg')+'</div>'; }
   /* Scott, November 24, 2026 ("this interview should look a little different ... just plain text"): each interview is a box in
      the status box's own style and words: where it stands, what kind, the day and time, the event and the interviewer. The
@@ -7880,8 +7880,7 @@ function lxNext(r){
   var c=r.c, id=c.id, st=r.stage, ev=EVS[r.ev]?EVS[r.ev].n:'', chip=cxChip(c).replace(' &bull; ','');
   var evl='<div class="cx-cell sub mx-evline">'+esc(ev)+' '+chip+'</div>';
   var dt='<span class="mx-dt">'+fullM(rTime(r)).split(' · ').map(function(x){return '<span class="nw">'+esc(x)+'</span>';}).join(' · ')+'</span>';
-  if(st==='sourced') return (c.prevInvite?'<div class="cx-cell sub">'+esc(c.prevInvite)+'</div>':'')+'<div class="cx-cell sub">'+esc(ev)+'</div>'
-    +'<button class="mx-inv lx-btn" onclick="CXX.srcInvite('+id+')">Invite to interview</button>';
+  if(st==='sourced') return (c.prevInvite?'<div class="cx-cell sub">'+esc(c.prevInvite)+'</div>':'')+'<div class="cx-cell sub">'+esc(ev)+'</div>';
   if(st==='invited'){ var sm=(window.SRC&&SRC.summary)?SRC.summary(c.sid):null;
     return (sm?'<div class="sx-prog">'+sm.dots+'<span class="sx-ptxt">'+sm.line+'</span>'+sm.sig+'</div>':'')+'<div class="cx-cell sub">'+esc(ev)+'</div>'
       +'<div class="fx-vmw"><button type="button" class="fx-b o" onclick="CXX.srcPanel('+id+')">View messages</button><a class="fx-lk" onclick="CXX.srcCancel('+id+')">Cancel invite</a></div>'; }
@@ -7908,7 +7907,7 @@ function ctHead(){ return pill==='requested'?'Requested time':'Interview time'; 
 function ctWho(r){ var c=r.c, w=(c.w&&c.w[0])||null;
   return '<button class="cx-name" onclick="CXX.open_('+c.id+')">'+esc(c.n)+'</button>'
     +(w?'<div class="ct-w1">'+esc(w[0])+'</div><div class="ct-w2">'+esc(w[1])+' <span class="nw">('+esc(w[2])+')</span></div>':'')
-    +(c.loc?'<div class="ct-w2">'+esc(c.loc)+'</div>':''); }
+    +(c.loc?'<div class="ct-w2">'+esc(c.loc)+'</div>':'')+((pill==='sourced'&&r.stage==='sourced')?'<div class="ct-w2 ani-ct">'+esc(c.ph||'')+'</div><div class="ct-w2 ani-ct">'+esc(c.em||'')+'</div>':''); }
 function ctSecond(r){ var ev=EVS[r.ev]?EVS[r.ev].n:'';
   return '<div class="ct-t1">'+esc(r.c.job)+'</div>'+(ev?'<div class="ct-w2">'+esc(ev)+'</div>':''); }
 function ctAge(c){ var w=String(c.act||'').split('·').pop().trim(); if(/yesterday/.test(w)) return '1 day';
@@ -7916,7 +7915,7 @@ function ctAge(c){ var w=String(c.act||'').split('·').pop().trim(); if(/yesterd
 function ctTwo(st,a,b){ return '<div class="ct-a1'+(st==='noshow'?' red':'')+'">'+a+'</div>'+(b?'<div class="ct-a2">'+b+'</div>':''); }
 function ctAct(r){
   var c=r.c, st=r.stage, w=lxWhen(r);
-  if(st==='sourced') return ctTwo(st,'Applied',esc(c.matched||''))+(c.prevInvite?'<div class="ct-a2">'+esc(c.prevInvite)+'</div>':'');
+  if(st==='sourced') return ctTwo(st,'Hasn’t requested an interview yet','Applied '+esc(c.matched||''));
   if(st==='invited'){ var sm=(window.SRC&&SRC.summary)?SRC.summary(c.sid):null;
     return ctTwo(st,(sm&&sm.auto)?'Invited automatically':'Invited',esc(c.sent||''))+(sm?'<div class="ct-a2 om-sig">'+sm.sig+'</div>':''); }
   if(st==='requested'&&c.prop) return ctTwo(st,'Waiting on the candidate','New times sent');
@@ -7950,7 +7949,7 @@ function ctActs(r){
   else if(st==='requested') it=[VD,SM,['Cancel proposed times','CXX.cancelProp('+id+')',1]];
   else if(st==='invited'){ it=[VD,SM]; pre='<a class="fx-lk" onclick="CXX.srcCancel('+id+')">Cancel invite</a>'; }   /* "We would just want cancel invite. They can view the messages by clicking in." */
   else if(st==='sourced'){ it=(window.SRC&&SRC.hasSetup&&SRC.hasSetup(c.sid))?[VD,['Invite with changes','CXX.srcInviteFull('+id+')'],['Not a fit','CXX.notFit('+id+')'],SM]:[VD,['Not a fit','CXX.notFit('+id+')'],SM];
-    pre='<button class="mx-inv" onclick="CXX.srcInvite('+id+')">Invite to interview</button>'; }
+    pre=''; }
   else if(st==='scheduled') it=[VD,['Reschedule','CXX.sched('+id+')'],SM,['Cancel interview','CXX.cancelIv('+id+')',1]];
   else if(st==='interviewed'){ it=[VD,['Schedule follow-up interview','CXX.sched('+id+')'],SM]; pre='<span class="lx-fb">'+fbPill(r)+'</span>'; }
   else if(st==='noshow') it=[VD,['Mark as interviewed','CXX.markIv('+id+')'],['Schedule interview','CXX.sched('+id+')'],SM];
@@ -8157,7 +8156,7 @@ function mxMenu(c,items){
 /* each stage's own actions, the ones the app already uses */
 function mxActs(r){
   var c=r.c, id=c.id, st=r.stage;
-  if(st==='sourced') return '<div class="mx-acts"><button class="mx-inv" onclick="CXX.srcInvite('+id+')">Invite to interview</button>'+mxMenu(c,[['Not a fit','CXX.notFit('+id+')']])+'</div>';
+  if(st==='sourced') return '<div class="mx-acts">'+mxMenu(c,[['Not a fit','CXX.notFit('+id+')']])+'</div>';
   if(st==='invited') return '<div class="mx-acts"><button class="mx-inv" onclick="CXX.srcPanel('+id+')">View messages</button><span class="mx-cx" onclick="CXX.srcCancel('+id+')">Cancel invite</span></div>';
   if(st==='requested'){
     if(c.prop) return '<div class="mx-aw"><div class="mx-awtop"><span class="mx-awst">Proposed &middot; awaiting candidate</span><button type="button" class="mx-cx" onclick="CXX.cancelProp('+id+')" >Cancel proposed times</button></div>'
@@ -8240,9 +8239,9 @@ function statusCard(c){
   if(st==='sourced'){
     /* "Applied" (was "Sourced", then "Matched"): these people applied (Scott, November 23, 2026) */
     icon=ico('search'); k='Applied'; tag=c.prevInvite?scTag('Invited before','grey'):'';
-    t='Hasn&rsquo;t scheduled an interview yet';
+    t='Hasn&rsquo;t requested an interview yet';
     sub='Applied '+esc(c.matched||'')+' &middot; '+esc(ev)+'. '+(c.prevInvite?esc(c.prevInvite)+'. Invite again to send new messages.':'Our three scheduling texts went out.');
-    acts=scB('p','CXX.srcInvite('+id+')','Invite to interview');
+    acts='';
   } else if(st==='invited'){
     var p=(window.SRC&&SRC.people)?SRC.people().filter(function(x){return x.id===c.sid;})[0]:null, sm=(window.SRC&&SRC.summary)?SRC.summary(c.sid):null;
     var M=(p&&p.msgs)||[], sent=M.filter(function(m){return m.st==='sent';}).length, all=M.filter(function(m){return m.st!=='skipped';}).length||1;
@@ -9023,7 +9022,7 @@ document.addEventListener('click', function(e){
     return sc.vprov === 'third' ? 'The interview is by video, and you\'ll get the link when you confirm.' : 'The interview is by video.';
   }
   var X = { modal: null, panel: null, where: '', edit: null, discard: null, confirm: null, menu: null, editor: null, offAsk: false,
-            msgs: MSGS.map(function(m){ return { subject: m.subject, body: m.body }; }), autoOn: true, autoEv: ['Dallas Hiring Event'], runAsk: null, demoN: 0, savedOn: 'April 5, 2026',
+            msgs: MSGS.map(function(m){ return { subject: m.subject, body: m.body }; }), autoOn: true, autoEv: [], runAsk: null, demoN: 0, savedOn: 'April 5, 2026',
             clock: 130, slide: false, shown: '', editScroll: null, editFocus: false, draftFocus: null, returnTo: null, returnView: null, undo: null };
   /* November 27, 2026: Invite applicants invites people automatically when it is on. It is on PER EVENT:
      X.autoEv lists the events it is on for (Scott: "They're not going to turn them on for all events. That should be per
@@ -9582,7 +9581,7 @@ document.addEventListener('click', function(e){
     /* after the event: someone invited before it who never picked a time is back in Sourced, marked so */
     names.forEach(function(n){ var e = EV[n]; if (e && e.iso && e.iso < t && byEv[n] && byEv[n][1]) byEv[n][1].prevInvite = 'Invited ' + dayShort(addDays(e.iso, -6)) + ', no time picked'; });
   }
-  seedInvites();
+  /* November 29, 2026: nobody is invited (no invites anywhere), so no invites are set up when the page opens */
   /* November 27, 2026: the automation was turned on this morning for the Dallas Hiring Event, which invited the people who had
      already applied to it; the other events do not have it on */
   (function(){ if (!CFG.todayIso) return; var k = 0, T = ['9:02 AM', '9:02 AM', '9:03 AM', '9:03 AM', '9:04 AM'],
@@ -9597,6 +9596,7 @@ document.addEventListener('click', function(e){
   }
   function ensureAutoRow(){
     var rows = document.getElementById('nxRows'); if (!rows) return;
+    /* November 29, 2026: no Invite applicants automation */ var gone = rows.querySelector('[data-sx-auto]'); if (gone) rows.removeChild(gone); return;
     var emp = document.getElementById('nxEmpty'), nom = document.getElementById('nxNoMatch'), q = document.getElementById('nxSearch');
     var match = !q || !q.value || 'invite applicants'.indexOf(q.value.trim().toLowerCase()) >= 0;
     var want = match && !(emp && !emp.hidden) && !(nom && !nom.hidden);
@@ -9611,7 +9611,7 @@ document.addEventListener('click', function(e){
     if (rows && window.MutationObserver) new MutationObserver(ensureAutoRow).observe(rows, { childList: true });
     var q = document.getElementById('nxSearch'); if (q) q.addEventListener('input', function(){ setTimeout(ensureAutoRow, 0); });
     ensureAutoRow();
-    if (g && !g.querySelector('[data-sx-auto]')) {
+    if (false && g && !g.querySelector('[data-sx-auto]')) {
       var c = document.createElement('div'); c.className = 'nx-card sx-card'; c.setAttribute('data-sx-auto', '1');
       c.innerHTML = '<span class="sx-new sx-newtag">New</span><h3>Invite applicants</h3><div class="nx-flow"><div class="nx-step"><span class="nx-ico">' + XI.send + '</span><span>When a candidate applies</span></div>'
         + '<div class="nx-conn"></div><div class="nx-step"><span class="nx-ico">' + XI.msg + '</span><span>Invite them to interview</span></div></div>'
@@ -10029,7 +10029,7 @@ document.addEventListener('click', function(e){
       P.push(p);
       var what = 'Demo: ' + esc(p.n) + ' applied for ' + esc(p.j) + ' at the ' + esc(p.e) + '. ';
       if (autoCoversEv(p.e)) { autoInvite(p); changed(); say(what + 'Invite applicants invited ' + esc(first(p.n)) + ' automatically.' + link('View in Invited', "CXX.goPill('invited')")); }
-      else { changed(); say(what + (X.autoOn ? 'Invite applicants is not on for that event' : 'Invite applicants is off') + ', so ' + esc(first(p.n)) + ' is waiting under Applied.'); }
+      else { changed(); say(what + esc(first(p.n)) + ' shows under Applied until they request an interview.'); }
     }
   };
 
@@ -10390,7 +10390,7 @@ body #view-candidates #cxRoot .cd-tab.on .ct{color:#fff;opacity:.8}
   /* applicants: Applied, Invited, Scheduled, Interviewed; matched candidates: Matched, Requested, Scheduled, Interviewed.
      The second step always names the stage the person is in when that stage is Invited or Requested. */
   function steps(st,ap){
-    var two=st==='Requested'?'Requested':(st==='Invited'?'Invited':(ap?'Invited':'Requested')), L=[ap?'Applied':'Matched',two,'Scheduled','Interviewed'], cur={Applied:0,Invited:1,Requested:1,Scheduled:2,Interviewed:3}[st];
+    var two=st==='Invited'?'Invited':'Requested', L=[ap?'Applied':'Matched',two,'Scheduled','Interviewed'], cur={Applied:0,Invited:1,Requested:1,Scheduled:2,Interviewed:3}[st];
     if(st==='Declined'){ if(ap){ L[1]='Declined'; cur=1; } else { L[2]='Declined'; cur=2; } }      /* an applicant marked not a fit was never invited */
     if(/^Couldn.t make it$/.test(st)){ L[3]=st; cur=3; }
     if(cur===undefined) cur=0;
@@ -10986,7 +10986,7 @@ body #view-candidates .lx-tbl.ct-tbl.ct-nt col.l2{width:25.65%}body #view-candid
     if (document.getElementById('wlOv')) return;
     var o = document.createElement('div'); o.id = 'wlOv'; o.className = 'wl-ov';
     o.innerHTML = '<div class="wl-box" role="dialog" aria-modal="true" aria-label="Welcome to Applied"><h2 class="wl-t">Welcome to Applied</h2>'
-      + '<p class="wl-p">These people applied to your jobs and haven’t scheduled an interview yet. Invite them, and each one gets one message with a link to pick a time.</p>'
+      + '<p class="wl-p">These people applied to your jobs and haven’t requested an interview yet. We message them to request one, and they move to Requested when they do. You can also reach out yourself with their phone and email.</p>'
       + '<div class="wl-f"><button type="button" class="wl-b" id="wlGo">See applicants</button></div></div>';
     document.body.appendChild(o);
     o.addEventListener('click', function(e){ if (e.target === o || e.target.id === 'wlGo') o.remove(); });
@@ -11132,4 +11132,8 @@ body #view-candidates .lx-tbl.ct-tbl:has(.ia-words) col.l2{width:200px}body #vie
     return sv.apply(this,arguments); };
 })();
 </script>
+<style id="applied-no-invite-css">
+/* November 29, 2026: the phone and email lines on the Applied tab */
+#view-candidates .ani-ct{color:#595959}
+</style>
 </body></html>
