@@ -8540,8 +8540,9 @@ document.addEventListener('click',function(e){
 },true);
 /* the Applied tab's note: gone once its box is ticked; quiet right after a click on the tab, until the mouse leaves */
 var tipOff=false, tipQ=false;
-function tipOffNow(){ tipOff=true; try{ localStorage.setItem('jfxTabNotesOff','1'); }catch(e){} render(); }
-function tnShow(){ if(tipOff) return false; try{ return localStorage.getItem('jfxTabNotesOff')!=='1'; }catch(e){ return true; } }
+/* November 29, 2026: in the prototype the tick box lasts until a refresh (Scott: if I refresh the page, it should show me them again) */
+function tipOffNow(){ tipOff=true; render(); }
+function tnShow(){ return !tipOff; }
 function tipQuiet(){ tipQ=true; }
 function tipLeave(el){ tipQ=false; if(el) el.classList.remove('quiet'); }
 window.CXX={setEmpty:setEmpty,apFold:apFold,selBox:selBox,demoFirst:demoFirst,demoPick:demoPick,closeP:closeP,lobArrive:lobArrive,rpArrive:rpArrive,rpCands:rpCands,tipOff:tipOffNow,tipQuiet:tipQuiet,tipLeave:tipLeave,ivRows:ivRows,unNotFit:unNotFit,call:call,copyPh:copyPh,goLobby:goLobby,srcInvite:srcInvite,srcInviteFull:srcInviteFull,srcCancel:srcCancel,srcPanel:srcPanel,notFit:notFit,markIv:markIv,goPill:goPill,cancelProp:cancelProp,closeProp:closeProp,confirmProp:confirmProp,accept:accept,back:back,closeDecline:closeDecline,confirmDecline:confirmDecline,sched:sched,cancelIv:cancelIv,reAccept:reAccept,setFb:setFb,openNotes:openNotes,_noteSave:_noteSave,clearSel:clearSel,decline:decline,noshow:noshow,om:om,openDock:openDock,open_:open_,reinstate:reinstate,rowAct:rowAct,selAll:selAll,setPTab:setPTab,setPill:setPill,setScope:setScope,setStage:setStage,setRowStage:setRowStage,setRowFb:setRowFb,setEvd:setEvd,step:step,togSel:togSel,toggleMenu:toggleMenu,toggleScope:toggleScope,toggleSec:toggleSec,toggleSt:toggleSt,setSort:setSort,setJob:setJob,setRate:setRate,closeDock:closeDock,render:render,setQ:setQ,exportSel:exportSel};
@@ -11089,7 +11090,7 @@ body #view-candidates .lx-tbl.ct-tbl.ct-nt col.l2{width:25.65%}body #view-candid
 (function(){
   function show(){
     if (document.getElementById('wlOv')) return;
-    try { if (localStorage.getItem('jfxAppliedWelcomeOff') === '1') return; } catch (e) {}
+    if (window.__wlOff) return; /* November 29, 2026: in the prototype Don't show me this again lasts until a refresh */
     var o = document.createElement('div'); o.id = 'wlOv'; o.className = 'wl-ov';
     o.innerHTML = '<div class="wl-box" role="dialog" aria-modal="true" aria-label="Welcome to Applied"><h2 class="wl-t">Welcome to Applied</h2>'
       + '<p class="wl-p"><span>These applicants haven’t booked an interview yet.</span><span>Click “Schedule interview” to propose some interview dates and times.</span></p>'
@@ -11098,7 +11099,7 @@ body #view-candidates .lx-tbl.ct-tbl.ct-nt col.l2{width:25.65%}body #view-candid
             +'<span><span class="wl-bk">Awaiting your invite</span><span class="wl-bv">'+n+(n===1?' candidate':' candidates')+'</span></span></span></div>':''; })()
       + '<div class="wl-f"><button type="button" class="wl-b" id="wlGo">See applicants</button><label class="wl-chk"><input type="checkbox" id="wlNo"> Don’t show me this again</label></div></div>';
     document.body.appendChild(o);
-    o.addEventListener('click', function(e){ if (e.target === o || e.target.id === 'wlGo') { try { var nb = document.getElementById('wlNo'); if (nb && nb.checked) localStorage.setItem('jfxAppliedWelcomeOff', '1'); } catch (x) {} o.remove(); } });
+    o.addEventListener('click', function(e){ if (e.target === o || e.target.id === 'wlGo') { var nb = document.getElementById('wlNo'); if (nb && nb.checked) window.__wlOff = 1; o.remove(); } });
   }
   function hook(){
     if (!window.CXX || !CXX.setPill) return false;
@@ -11275,7 +11276,7 @@ body #view-candidates .lx-tbl.ct-tbl.ct-nt col.l5{width:14.34%}
 window.CXNEXT=function(c, n){
   var name=String(c.n), f=name.split(' ')[0], props=(c.props||[c.prop]).map(function(x){return String(x).replace(/&middot;/g,'·');});
   setTimeout(function(){ document.querySelectorAll('.jfx-toast').forEach(function(e){ e.remove(); }); }, 30);
-  var off=false; try { off = localStorage.getItem('jfxInvitedNextOff') === '1'; } catch (e) {}
+  var off=!!window.__nxOff; /* November 29, 2026: in the prototype Don't show me this again lasts until a refresh */
   if (off) { setTimeout(function(){ if (typeof showToast==='function') showToast('success', (n===1?'Interview time sent to ':'Interview times sent to ')+name+'. '+f+' is under Applied, marked Invited.'); }, 60); return; }
   var o=document.createElement('div'); o.className='wl-ov'; o.id='nxOv';
   o.innerHTML='<div class="wl-box" role="dialog" aria-modal="true" aria-label="What happens next"><h2 class="wl-t">'+name+' has been invited</h2>'
@@ -11283,7 +11284,7 @@ window.CXNEXT=function(c, n){
     +'<p class="nx-times">You proposed: '+props.join(', ')+'</p>'
     +'<div class="wl-f"><label class="wl-chk"><input type="checkbox" id="nxNo"> Don’t show me this again</label><button type="button" class="wl-b" id="nxGo">Got it</button></div></div>';
   document.body.appendChild(o);
-  o.addEventListener('click', function(e){ if (e.target===o || e.target.id==='nxGo') { try { var b=document.getElementById('nxNo'); if (b && b.checked) localStorage.setItem('jfxInvitedNextOff','1'); } catch (x) {} o.remove(); } });
+  o.addEventListener('click', function(e){ if (e.target===o || e.target.id==='nxGo') { var b=document.getElementById('nxNo'); if (b && b.checked) window.__nxOff=1; o.remove(); } });
 };
 </script>
 <style id="applied-boxes-css">
