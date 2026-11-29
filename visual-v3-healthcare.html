@@ -7396,15 +7396,27 @@ function setRowStage(key,s){
 }
 
 /* ── list view ── */
+/* November 29, 2026 (Scott's Loom "Creating Empty States for Candidates Tabs", then "green light ... The filters should be
+   on the page"): each tab's empty state in the Interviews page's look; the filters stay */
+var CX_EMPTY_WORDS={'':["You don't have candidates yet","Everyone who applies to your jobs will show up here."],
+  sourced:["You don't have applicants waiting","People who apply to your jobs and haven’t booked an interview will show up here."],
+  requested:["You don't have interview requests","Candidates who request an interview time will show up here."],
+  scheduled:["You don't have scheduled interviews","Candidates with a booked interview will show up here."],
+  interviewed:["You don't have interviewed candidates","Candidates you’ve interviewed will show up here."],
+  noshow:["You don't have missed interviews","Candidates who couldn’t make their interview will show up here."],
+  declined:["You don't have declined candidates","Candidates you decline will show up here."]};
+function cxEmptyHtml(){ var w=CX_EMPTY_WORDS[pill]||CX_EMPTY_WORDS[''], pl=document.querySelector('#ivUpcomingEmpty svg');
+  return '<div class="iv-empty-state cx-empty"><h2>'+esc(w[0])+'</h2><p>'+esc(w[1])+'</p>'+(pl?pl.outerHTML:'')+'</div>'; }
+function cxFiltered(){ return !!(evdFil.length||jobFil.length||rateFil.length||String(q||'').trim()); }
 function listHtml(){
-  var rows=list();
+  var rows=window.CX_EMPTY?[]:list();
   var h='<div class="cx-titlerow"><div><span class="cx-titlewrap"><span class="cx-title cx-plain">Candidates</span>'
     +'</span></div></div>';
 
   h+='<div class="cx-pills mx-pills">'+PILLS.map(function(p){
-    var wn=(p.k==='requested')?waitingOnYou():0; /* November 27, 2026: an amber dot on Requested = someone there is waiting on you */
+    var wn=(p.k==='requested'&&!window.CX_EMPTY)?waitingOnYou():0; /* November 27, 2026: an amber dot on Requested = someone there is waiting on you */
       var b='<button class="cx-pill'+(pill===p.k?' on':'')+(wn?' rq-has':'')+'" onclick="'+(p.k==='sourced'?'CXX.tipQuiet();':'')+'CXX.setPill(\''+p.k+'\')"'
-        +(wn?' aria-label="'+p.l+' ('+countFor(p.k)+'), '+wn+' waiting on you"':'')+'>'+p.l+' ('+countFor(p.k)+')'
+        +(wn?' aria-label="'+p.l+' ('+countFor(p.k)+'), '+wn+' waiting on you"':'')+'>'+p.l+' ('+(window.CX_EMPTY?0:countFor(p.k))+')'
         +(wn?'<span class="rq-dot" aria-hidden="true"></span><span class="rq-tip" aria-hidden="true">'+wn+' waiting on you</span>':'')+'</button>';
     /* Scott, November 24, 2026: no "i" on the Applied tab. Resting the mouse on the tab shows the note, and the note has a tick
        box to stop it from showing again. The tab sits in a wrapper so the note and its tick box are beside the button, not
@@ -7428,7 +7440,7 @@ function listHtml(){
   /* November 27, 2026: the line on Applied shows only when the page is filtered to ONE event that has Invite applicants on, and it
      names the event (Scott: "banner should not pop up unless I'm actually filtered to a specific event. And this should say
      the city name in it ... Not on all applied."). The purple button is demo only. */
-  if(pill==='sourced'){ var ai=(window.SRC&&SRC.autoInfo)?SRC.autoInfo():null, evn='';
+  if(pill==='sourced'&&!window.CX_EMPTY){ var ai=(window.SRC&&SRC.autoInfo)?SRC.autoInfo():null, evn='';
     if(evdFil.length===1){ for(var ek in EVS){ if(EVS[ek].d===evdFil[0]) evn=EVS[ek].n; } }
     var auOn=!!(ai&&evn&&ai.evs.indexOf(evn)>=0);
     h+='<div class="au-row">'+(auOn?'<div class="au-band" role="status"><span class="au-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>'
@@ -7465,8 +7477,9 @@ function listHtml(){
   if(pill==='sourced'&&rows.length){
     var apA=rows.filter(function(r){return !r.c.invitedApplied;}), apB=rows.filter(function(r){return r.c.invitedApplied;});
     h+=apBox('a','Candidates awaiting your invite',apA)+(apB.length?apBox('b','Candidates with pending invites',apB):'');
-  } else h+=tblHtml(rows,'');
-  if(!rows.length) h+='<div style="padding:56px 0;text-align:center;color:#767676">No candidates in this filter.</div>';
+  } else if(!rows.length&&(window.CX_EMPTY||!cxFiltered())) h+=cxEmptyHtml();
+  else h+=tblHtml(rows,'');
+  if(!rows.length){ if(!(window.CX_EMPTY||!cxFiltered())) h+='<div style="padding:56px 0;text-align:center;color:#767676">No candidates in this filter.</div>'; }
   else h+='<div class="cx-foot">Showing 1–'+rows.length+' of '+rows.length+' candidates &middot; each person once, with their latest interview</div>';
   return h;
 }
@@ -7634,6 +7647,9 @@ function cancelIv(id){
   m.classList.add('open');
 }
 function reAccept(id){reinstate(id);accept(id);}
+/* November 29, 2026: the Empty state switch in the left menu (for Brandon): every Candidates tab with nobody in it */
+function setEmpty(on){ window.CX_EMPTY=!!on; selRows=[]; openMenu=''; sel=null; var sw=document.getElementById('cxEmptySw');
+  if(sw){ sw.classList.toggle('on',!!on); sw.setAttribute('aria-checked',on?'true':'false'); } render(); }
 /* November 29, 2026: the Applied boxes fold like the lobby's (kept while the page is open); a box's tick box selects that box */
 function apFold(k){ var F=window.APF||(window.APF={}); F[k]=!F[k]; openMenu=''; render(); }
 function selBox(k){ var keys=list().filter(function(r){return k==='b'?!!r.c.invitedApplied:!r.c.invitedApplied;}).map(function(r){return r.key;});
@@ -8524,7 +8540,7 @@ var tipOff=false, tipQ=false;
 function tipOffNow(){ tipOff=true; render(); }
 function tipQuiet(){ tipQ=true; }
 function tipLeave(el){ tipQ=false; if(el) el.classList.remove('quiet'); }
-window.CXX={apFold:apFold,selBox:selBox,demoFirst:demoFirst,demoPick:demoPick,closeP:closeP,lobArrive:lobArrive,rpArrive:rpArrive,rpCands:rpCands,tipOff:tipOffNow,tipQuiet:tipQuiet,tipLeave:tipLeave,ivRows:ivRows,unNotFit:unNotFit,call:call,copyPh:copyPh,goLobby:goLobby,srcInvite:srcInvite,srcInviteFull:srcInviteFull,srcCancel:srcCancel,srcPanel:srcPanel,notFit:notFit,markIv:markIv,goPill:goPill,cancelProp:cancelProp,closeProp:closeProp,confirmProp:confirmProp,accept:accept,back:back,closeDecline:closeDecline,confirmDecline:confirmDecline,sched:sched,cancelIv:cancelIv,reAccept:reAccept,setFb:setFb,openNotes:openNotes,_noteSave:_noteSave,clearSel:clearSel,decline:decline,noshow:noshow,om:om,openDock:openDock,open_:open_,reinstate:reinstate,rowAct:rowAct,selAll:selAll,setPTab:setPTab,setPill:setPill,setScope:setScope,setStage:setStage,setRowStage:setRowStage,setRowFb:setRowFb,setEvd:setEvd,step:step,togSel:togSel,toggleMenu:toggleMenu,toggleScope:toggleScope,toggleSec:toggleSec,toggleSt:toggleSt,setSort:setSort,setJob:setJob,setRate:setRate,closeDock:closeDock,render:render,setQ:setQ,exportSel:exportSel};
+window.CXX={setEmpty:setEmpty,apFold:apFold,selBox:selBox,demoFirst:demoFirst,demoPick:demoPick,closeP:closeP,lobArrive:lobArrive,rpArrive:rpArrive,rpCands:rpCands,tipOff:tipOffNow,tipQuiet:tipQuiet,tipLeave:tipLeave,ivRows:ivRows,unNotFit:unNotFit,call:call,copyPh:copyPh,goLobby:goLobby,srcInvite:srcInvite,srcInviteFull:srcInviteFull,srcCancel:srcCancel,srcPanel:srcPanel,notFit:notFit,markIv:markIv,goPill:goPill,cancelProp:cancelProp,closeProp:closeProp,confirmProp:confirmProp,accept:accept,back:back,closeDecline:closeDecline,confirmDecline:confirmDecline,sched:sched,cancelIv:cancelIv,reAccept:reAccept,setFb:setFb,openNotes:openNotes,_noteSave:_noteSave,clearSel:clearSel,decline:decline,noshow:noshow,om:om,openDock:openDock,open_:open_,reinstate:reinstate,rowAct:rowAct,selAll:selAll,setPTab:setPTab,setPill:setPill,setScope:setScope,setStage:setStage,setRowStage:setRowStage,setRowFb:setRowFb,setEvd:setEvd,step:step,togSel:togSel,toggleMenu:toggleMenu,toggleScope:toggleScope,toggleSec:toggleSec,toggleSt:toggleSt,setSort:setSort,setJob:setJob,setRate:setRate,closeDock:closeDock,render:render,setQ:setQ,exportSel:exportSel};
 
 /* ---------- bootstrap ---------- */
 try {
@@ -11315,4 +11331,34 @@ body #view-candidates .mx-inv.ap-cxl:hover{background:#f3f2f1}
 #wlOv .wl-f{flex-direction:column;align-items:center;justify-content:center;gap:16px}
 #wlOv .wl-b{min-width:220px}
 </style>
+<style id="candidates-empty-css">
+/* November 29, 2026: the Candidates page's empty states (the Interviews page's look) and the Empty state switch in the
+   left menu for Brandon, shown only on the Candidates page */
+#view-candidates .cx-empty{margin-top:8px}
+.cx-empty-sw{position:absolute;left:8px;right:8px;bottom:96px;display:none;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(255,255,255,.06);color:#fff;font:600 13px/1.2 'Noto Sans',system-ui,sans-serif;cursor:pointer;user-select:none}
+body:has(#view-candidates.active) .cx-empty-sw{display:flex}
+.cx-empty-sw .t small{display:block;font-weight:400;font-size:11px;color:rgba(255,255,255,.6);margin-top:2px}
+.cx-empty-sw .k{width:36px;height:20px;border-radius:999px;background:rgba(255,255,255,.25);position:relative;flex-shrink:0;transition:background .15s}
+.cx-empty-sw .k:after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.cx-empty-sw.on .k{background:#2563EB}
+.cx-empty-sw.on .k:after{left:18px}
+.cx-empty-sw:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.sidebar.collapsed .cx-empty-sw{left:6px;right:6px;padding:8px 4px;justify-content:center}
+.sidebar.collapsed .cx-empty-sw .t{display:none}
+</style>
+<script id="candidates-empty-js">
+/* November 29, 2026: the Empty state switch in the left menu (for Brandon) */
+(function(){
+  function add(){
+    var nav=document.getElementById('sidebar'); if(!nav||document.getElementById('cxEmptySw')) return;
+    var d=document.createElement('div'); d.id='cxEmptySw'; d.className='cx-empty-sw'; d.setAttribute('role','switch'); d.setAttribute('aria-checked','false'); d.tabIndex=0;
+    d.title='Shows every Candidates tab with nobody in it';
+    d.innerHTML='<span class="t">Empty state<small>Candidates page preview</small></span><span class="k" aria-hidden="true"></span>';
+    d.addEventListener('click', function(){ if(window.CXX&&CXX.setEmpty) CXX.setEmpty(!window.CX_EMPTY); });
+    d.addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); d.click(); } });
+    nav.appendChild(d);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', add); else add();
+})();
+</script>
 </body></html>
