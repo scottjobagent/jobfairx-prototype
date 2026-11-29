@@ -7810,7 +7810,7 @@ function profileHtml(){
     +'<span class="of">'+(i+1)+' of '+rows.length+'</span></div></div></div>';
 
   h+='<div class="cd-rail">'+rows.map(function(x){
-    var y=x.c, when=y.notFit?'marked as not a fit':x.stage==='sourced'?(y.matched||''):(x.stage==='invited'?'Not picked yet':fullM(rTime(x)).split(' · ')[0]);
+    var y=x.c, when=y.invDeclined?'invite canceled':y.notFit?'marked as not a fit':x.stage==='sourced'?(y.matched||''):(x.stage==='invited'?'Not picked yet':fullM(rTime(x)).split(' · ')[0]);
     return '<div class="cd-railcard'+(y.id===sel?' on':'')+'" onclick="CXX.open_('+y.id+')">'
       +'<div class="n">'+esc(y.n)+'</div><div class="s">'+esc(y.job)+'</div>'
       +'<div class="a">'+STAGEL[x.stage]+' &middot; '+esc(when)+'</div></div>';
@@ -7897,6 +7897,7 @@ function fxAbs(w){ var x=String(w||''), m, t=new Date(FX_TODAY.getTime());
   return FX_MON[t.getMonth()]+' '+t.getDate(); }
 function lxWhen(r){ return fxAbs(lxWhen0(r)); }
 function lxWhen0(r){ var c=r.c, st=r.stage;
+  if(st==='declined'&&c.invDeclined) return 'invite canceled';
   if(st==='declined'&&c.notFit) return 'marked as not a fit';
   if(st==='sourced') return esc(c.matched||'');
   if(st==='invited') return esc(c.sent||'');
@@ -7960,6 +7961,7 @@ function ctAct(r){
   if(st==='scheduled') return ctTwo(st,'Accepted',w);
   if(st==='interviewed') return ctTwo(st,'Interviewed',w);
   if(st==='noshow') return ctTwo(st,'Couldn’t make it',w);
+  if(st==='declined'&&c.invDeclined) return ctTwo(st,'Invite canceled',esc(c.invCanceledOn||''));
   if(st==='declined'&&c.notFit) return ctTwo(st,'Marked as not a fit','');
   if(st==='declined') return ctTwo(st,'Request declined',w);
   return ctTwo(st,STAGEL[st]||'',w);
@@ -8035,21 +8037,33 @@ function ensurePropModal(){
 }
 /* the lobby's own window and words: "Cancel proposed interview" ... "the original requested time will be restored" */
 function propList(c){ var a=c.props||(c.prop?[c.prop]:[]); return a.length?'<div class="iv2-ptl"><b>You proposed:</b>'+a.map(function(x){return '<div>'+esc(fullM(String(x).replace(/&middot;/g,'·')))+'</div>';}).join('')+'</div>':''; }
+/* November 29, 2026 (Scott: "they need to have the option if they cancel the interview, if they want to decline the
+   candidate and move them to declined, or cancel the interview and move them back to ... the applied tab"; Option 1):
+   the Cancel invite window says what canceling does, shows the times, and asks what happens next */
+function cxChoiceHtml(c){ var f=esc(c.n.split(' ')[0]);
+  return '<div class="cxc-q">What happens to '+f+'?</div>'
+    +'<label class="cxc-opt"><input type="radio" name="cxChoice" value="applied" checked><span><b>Move back to Applied</b><span>'+f+' goes back to Candidates to schedule. You can invite '+f+' again later.</span></span></label>'
+    +'<label class="cxc-opt"><input type="radio" name="cxChoice" value="decline"><span><b>Decline</b><span>'+f+' moves to Declined.</span></span></label>'; }
 function cancelProp(id){
-  if(skipPropWarn) return doCancelProp(id);
+  var c0=get(id); if(skipPropWarn&&!(c0&&c0.fromApplied)) return doCancelProp(id);
   var c=get(id); if(!c) return; pendingProp=id; openMenu=''; ensurePropModal();
-  document.getElementById('cxPropBody').innerHTML=(c.fromApplied?'Are you sure you want to cancel the times you sent to <span class="candidate-name">'+esc(c.n)+'</span>? They will be notified and go back under Applied.':'Are you sure you want to cancel your interview time request for <span class="candidate-name">'+esc(c.n)
-    +'</span>? The candidate will be notified and the original requested time will be restored.')+propList(c);
+  document.getElementById('cxPropBody').innerHTML=(c.fromApplied?esc(c.n)+' won’t be able to pick any of the times you sent, and we’ll let '+esc(c.n.split(' ')[0])+' know.':'Are you sure you want to cancel your interview time request for <span class="candidate-name">'+esc(c.n)
+    +'</span>? The candidate will be notified and the original requested time will be restored.')+propList(c)+(c.fromApplied?cxChoiceHtml(c):'');
   var kb=document.querySelector('#cxPropModal .decline-cancel'), cb2=document.querySelector('#cxPropModal .decline-confirm'); if(kb) kb.textContent=c.fromApplied?'Keep invite':'Keep request'; if(cb2) cb2.textContent=c.fromApplied?'Cancel invite':'Cancel request';
   var hd=document.querySelector('#cxPropModal .decline-modal-header'); if(hd) hd.textContent=c.fromApplied?'Cancel invite':'Cancel proposed times';
+  var tk=document.querySelector('#cxPropModal .decline-modal-checkbox'); if(tk) tk.style.display=c.fromApplied?'none':'';
   document.getElementById('cxPropModal').classList.add('open');
 }
 function closeProp(){ var m=document.getElementById('cxPropModal'); if(m) m.classList.remove('open'); pendingProp=null; }
-function confirmProp(){ var cb=document.getElementById('cxPropDontAsk'); if(cb&&cb.checked) skipPropWarn=true; if(cb) cb.checked=false; var id=pendingProp; closeProp(); if(id!=null) doCancelProp(id); }
-function doCancelProp(id){
+function confirmProp(){ var cb=document.getElementById('cxPropDontAsk'), ch=document.querySelector('#cxPropModal input[name="cxChoice"]:checked'), dec=!!(ch&&ch.value==='decline'), inv=!!document.querySelector('#cxPropModal .cxc-q'); if(cb&&cb.checked&&!inv) skipPropWarn=true; if(cb) cb.checked=false; var id=pendingProp; closeProp(); if(id!=null) doCancelProp(id,dec); }
+function doCancelProp(id,dec){
   var c=get(id); if(!c) return;
-  if(c.fromApplied){ c.prop=null; c.props=null; c.stage='sourced'; c.fromApplied=false; c.invitedApplied=false; c.act=''; openMenu=''; render();
-    if(typeof showToast==='function') showToast('success','Invite canceled for '+esc(c.n)+'. '+esc(c.n.split(' ')[0])+' is back under Applied, in Candidates to schedule.'); return; }
+  if(c.fromApplied){ c.prop=null; c.props=null; c.fromApplied=false; c.invitedApplied=false; openMenu='';
+    if(dec){ var dd=new Date(); c.invDeclined=true; c.invCanceledOn=MONTHS_LONG[dd.getMonth()]+' '+dd.getDate();
+      if(c.sid&&window.SRC&&SRC.setSt) SRC.setSt(c.sid,'notfit'); else { c.stage='declined'; c.notFit=true; } render();
+      if(typeof showToast==='function') showToast('success','Invite canceled for '+esc(c.n)+'. '+esc(c.n.split(' ')[0])+' moved to Declined.'); return; }
+    c.stage='sourced'; c.act=''; render();
+    if(typeof showToast==='function') showToast('success','Invite canceled for '+esc(c.n)+'. '+esc(c.n.split(' ')[0])+' is back in Applied.'); return; }
   c.prop=null; c.props=null; c.act='Proposal canceled · just now'; openMenu=''; render();
   if(typeof showToast==='function') showToast('success','Proposal canceled for '+esc(c.n)+'. The requested time is back, for you to accept, decline or reschedule.');
 }
@@ -8245,7 +8259,7 @@ function toastUndo(msg,undo){
   if(typeof showToast==='function'){ showToast('success', msg+' <a class="src-tl" onclick="window.__cxUndo&&window.__cxUndo()">Undo</a>'); return; }
   toast(msg.replace(/<[^>]+>/g,''));
 }
-function unNotFit(id){ var c=get(id); if(!c||!c.sid||!window.SRC||!SRC.setSt) return; openMenu=''; SRC.setSt(c.sid,'sourced'); render();
+function unNotFit(id){ var c=get(id); if(!c||!c.sid||!window.SRC||!SRC.setSt) return; openMenu=''; c.invDeclined=false; c.invCanceledOn=''; SRC.setSt(c.sid,'sourced'); render();
   if(typeof showToast==='function') showToast('success', esc(c.n)+' moved back to Applied. <a class="src-tl" onclick="CXX.goPill(\'sourced\')">View in Applied</a>'); }
 function notFit(id){
   var c=get(id); if(!c||!c.sid||!window.SRC||!SRC.setSt) return;
@@ -8349,7 +8363,7 @@ function statusCard(c){
     sub=esc(ev)+' &middot; '+(cxM(c)==='phone'?'No answer':(cxM(c)==='person'?'Did not arrive':'Did not join the interview room'))+'.';
     acts=scB('p','CXX.sched('+id+')','Schedule interview')+scB('o','CXX.markIv('+id+')','Mark as interviewed');
   } else if(st==='declined'&&c.notFit){
-    icon=ico('x'); k='Declined'; t='Marked as not a fit'; sub=esc(ev);
+    icon=ico('x'); k='Declined'; t=c.invDeclined?'Invite canceled':'Marked as not a fit'; sub=esc(ev)+(c.invDeclined&&c.invCanceledOn?' &middot; '+esc(c.invCanceledOn):'');
     acts=scB('o','CXX.unNotFit('+id+')','Move back to Applied');
   } else if(st==='declined'){
     k='Request declined'; var ago2=scAgo(c,/^You declined/);
@@ -11268,5 +11282,14 @@ window.CXNEXT=function(c, n){
 body #view-candidates .mx-inv.ap-cxl{min-width:150px;border-color:#949494;color:#2d2d2d;background:#fff}
 body #view-candidates .mx-inv.ap-cxl:hover{background:#f3f2f1}
 #view-candidates .ap-hdemo{margin:0 0 0 auto;align-self:center}
+</style>
+<style id="applied-cancel-choice-css">
+/* November 29, 2026: the Cancel invite window asks what happens next (Option 1) */
+#cxPropModal .cxc-q{margin:16px 0 0;font-weight:600;color:#2d2d2d;font-size:14px;line-height:20px}
+#cxPropModal .cxc-opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid #d4d2d0;border-radius:8px;margin-top:8px;cursor:pointer;background:#fff;font-weight:400;text-align:left}
+#cxPropModal .cxc-opt:has(input:checked){border-color:#0044B3}
+#cxPropModal .cxc-opt input{margin:3px 0 0;width:16px;height:16px;accent-color:#0044B3;flex-shrink:0}
+#cxPropModal .cxc-opt b{display:block;font-weight:600;color:#2d2d2d;font-size:14px;line-height:20px}
+#cxPropModal .cxc-opt b + span{display:block;color:#595959;font-size:13px;line-height:18px;margin-top:2px}
 </style>
 </body></html>
