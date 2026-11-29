@@ -7692,7 +7692,7 @@ function headHtml(c){
 function ivTabHtml(c){
   if(c.stage==='sourced'||c.stage==='invited'){ var f=esc(c.n.split(' ')[0]);
     return c.stage==='sourced'
-      ? '<div class="mx-empty"><h3>No interviews yet</h3><p>'+f+' applied for your '+esc(c.job)+' job for the '+esc(EVS[c.ev].n)+' on '+esc(c.matched||'')+'. Our three scheduling texts went out, and '+f+' hasn’t requested an interview yet.</p></div>'
+      ? '<div class="mx-empty"><h3>No interviews yet</h3><p>'+f+' applied for your '+esc(c.job)+' job for the '+esc(EVS[c.ev].n)+' on '+esc(c.matched||'')+'. Our three scheduling texts went out, and '+f+' hasn’t requested an interview yet.</p>'+btn('pri','CXX.sched('+c.id+')','Schedule interview','cal')+'</div>'
       : '<div class="mx-empty"><h3>Invited, no time picked yet</h3><p>You invited '+f+' on '+esc(c.sent||'')+'. View messages shows every message and what happened.</p>'+btn('pri','CXX.srcPanel('+c.id+')','View messages','msg')+'</div>'; }
   /* Scott, November 24, 2026 ("this interview should look a little different ... just plain text"): each interview is a box in
      the status box's own style and words: where it stands, what kind, the day and time, the event and the interviewer. The
@@ -7918,7 +7918,7 @@ function ctAct(r){
   if(st==='sourced') return ctTwo(st,'Hasn’t requested an interview yet','Applied '+esc(c.matched||''));
   if(st==='invited'){ var sm=(window.SRC&&SRC.summary)?SRC.summary(c.sid):null;
     return ctTwo(st,(sm&&sm.auto)?'Invited automatically':'Invited',esc(c.sent||''))+(sm?'<div class="ct-a2 om-sig">'+sm.sig+'</div>':''); }
-  if(st==='requested'&&c.prop) return ctTwo(st,'Waiting on the candidate','New times sent');
+  if(st==='requested'&&c.prop) return ctTwo(st,'Waiting on the candidate',c.fromApplied?'Times sent':'New times sent');
   if(st==='requested') return ctTwo(st,'Waiting on you',esc(ctAge(c)));
   if(st==='scheduled') return ctTwo(st,'Accepted',w);
   if(st==='interviewed') return ctTwo(st,'Interviewed',w);
@@ -7949,7 +7949,7 @@ function ctActs(r){
   else if(st==='requested') it=[VD,SM,['Cancel proposed times','CXX.cancelProp('+id+')',1]];
   else if(st==='invited'){ it=[VD,SM]; pre='<a class="fx-lk" onclick="CXX.srcCancel('+id+')">Cancel invite</a>'; }   /* "We would just want cancel invite. They can view the messages by clicking in." */
   else if(st==='sourced'){ it=(window.SRC&&SRC.hasSetup&&SRC.hasSetup(c.sid))?[VD,['Invite with changes','CXX.srcInviteFull('+id+')'],['Not a fit','CXX.notFit('+id+')'],SM]:[VD,['Not a fit','CXX.notFit('+id+')'],SM];
-    pre=''; }
+    pre='<button class="mx-inv" onclick="CXX.sched('+id+')">Schedule interview</button>'; }
   else if(st==='scheduled') it=[VD,['Reschedule','CXX.sched('+id+')'],SM,['Cancel interview','CXX.cancelIv('+id+')',1]];
   else if(st==='interviewed'){ it=[VD,['Schedule follow-up interview','CXX.sched('+id+')'],SM]; pre='<span class="lx-fb">'+fbPill(r)+'</span>'; }
   else if(st==='noshow') it=[VD,['Mark as interviewed','CXX.markIv('+id+')'],['Schedule interview','CXX.sched('+id+')'],SM];
@@ -8000,14 +8000,17 @@ function propList(c){ var a=c.props||(c.prop?[c.prop]:[]); return a.length?'<div
 function cancelProp(id){
   if(skipPropWarn) return doCancelProp(id);
   var c=get(id); if(!c) return; pendingProp=id; openMenu=''; ensurePropModal();
-  document.getElementById('cxPropBody').innerHTML='Are you sure you want to cancel your interview time request for <span class="candidate-name">'+esc(c.n)
-    +'</span>? The candidate will be notified and the original requested time will be restored.'+propList(c);
+  document.getElementById('cxPropBody').innerHTML=(c.fromApplied?'Are you sure you want to cancel the times you sent to <span class="candidate-name">'+esc(c.n)+'</span>? They will be notified and go back under Applied.':'Are you sure you want to cancel your interview time request for <span class="candidate-name">'+esc(c.n)
+    +'</span>? The candidate will be notified and the original requested time will be restored.')+propList(c);
+  var kb=document.querySelector('#cxPropModal .decline-cancel'), cb2=document.querySelector('#cxPropModal .decline-confirm'); if(kb) kb.textContent=c.fromApplied?'Keep times':'Keep request'; if(cb2) cb2.textContent=c.fromApplied?'Cancel times':'Cancel request';
   document.getElementById('cxPropModal').classList.add('open');
 }
 function closeProp(){ var m=document.getElementById('cxPropModal'); if(m) m.classList.remove('open'); pendingProp=null; }
 function confirmProp(){ var cb=document.getElementById('cxPropDontAsk'); if(cb&&cb.checked) skipPropWarn=true; if(cb) cb.checked=false; var id=pendingProp; closeProp(); if(id!=null) doCancelProp(id); }
 function doCancelProp(id){
   var c=get(id); if(!c) return;
+  if(c.fromApplied){ c.prop=null; c.props=null; c.stage='sourced'; c.fromApplied=false; c.act=''; openMenu=''; render();
+    if(typeof showToast==='function') showToast('success','Times canceled for '+esc(c.n)+'. '+esc(c.n.split(' ')[0])+' is back under Applied.'); return; }
   c.prop=null; c.props=null; c.act='Proposal canceled · just now'; openMenu=''; render();
   if(typeof showToast==='function') showToast('success','Proposal canceled for '+esc(c.n)+'. The requested time is back, for you to accept, decline or reschedule.');
 }
@@ -8022,6 +8025,7 @@ function tmin(t){ var m=String(t).match(/(\d{1,2}):(\d{2})\s*([AP]M)/i); if(!m) 
       var d=(sl.querySelector('[data-field="date"] .schedule-input')||{}).value, t=(sl.querySelector('[data-field="time"] .schedule-select')||{}).value;
       if(d&&t) times.push([d,t]); });
     var r=oSub.apply(this,arguments), m=document.getElementById('scheduleModal');
+    var fromApplied=!!(c&&times.length&&!(m&&m.classList.contains('open'))&&c.stage==='sourced'); if(fromApplied){ c.stage='requested'; c.fromApplied=true; }
     if(c&&times.length&&!(m&&m.classList.contains('open'))&&c.stage==='requested'){
       times.sort(function(a,b){ return a[0]<b[0]?-1:(a[0]>b[0]?1:tmin(a[1])-tmin(b[1])); });
       c.props=times.map(function(x){ var d=new Date(+x[0].slice(0,4),+x[0].slice(5,7)-1,+x[0].slice(8,10)); return MONTHS_LONG[d.getMonth()]+' '+d.getDate()+' · '+x[1]+' CT'; });
@@ -8032,6 +8036,7 @@ function tmin(t){ var m=String(t).match(/(\d{1,2}):(\d{2})\s*([AP]M)/i); if(!m) 
       if(ivOn&&ivOn.classList.contains('active')&&typeof showToast==='function')
         showToast('success',(times.length===1?'Interview time sent to ':'Interview times sent to ')+esc(c.n)+'. '+esc(c.n.split(' ')[0])+' is now under Waiting on the candidate.'); /* November 27, 2026: the words about being lower on the page are gone; Pending lists one kind at a time now */
     }
+    if(fromApplied&&c.stage==='requested'&&c.prop&&typeof showToast==='function') showToast('success',(times.length===1?'Interview time sent to ':'Interview times sent to ')+esc(c.n)+'. '+esc(c.n.split(' ')[0])+' is now under Requested, waiting on the candidate.');
     return r;
   };
 })();
@@ -8241,7 +8246,7 @@ function statusCard(c){
     icon=ico('search'); k='Applied'; tag=c.prevInvite?scTag('Invited before','grey'):'';
     t='Hasn&rsquo;t requested an interview yet';
     sub='Applied '+esc(c.matched||'')+' &middot; '+esc(ev)+'. '+(c.prevInvite?esc(c.prevInvite)+'. Invite again to send new messages.':'Our three scheduling texts went out.');
-    acts='';
+    acts=scB('p','CXX.sched('+id+')','Schedule interview');
   } else if(st==='invited'){
     var p=(window.SRC&&SRC.people)?SRC.people().filter(function(x){return x.id===c.sid;})[0]:null, sm=(window.SRC&&SRC.summary)?SRC.summary(c.sid):null;
     var M=(p&&p.msgs)||[], sent=M.filter(function(m){return m.st==='sent';}).length, all=M.filter(function(m){return m.st!=='skipped';}).length||1;
@@ -10205,7 +10210,7 @@ document.addEventListener('click', function(e){
       +'<thead><tr><th>Name</th><th>Desired job</th><th>Job location</th><th>What you sent</th>'+'<th>Actions</th></tr></thead><tbody>';
     props.forEach(function(r){
       h+='<tr><td>'+nameCell(r)+'</td><td>'+esc(r.job)+'</td><td>'+esc(jobLoc(r))+'</td>'
-        +'<td><div class="pt-k">New times sent</div>'+r.props.map(function(x){return '<div class="iv2-pl">'+esc(x)+'</div>';}).join('')+'</td>'
+        +'<td><div class="pt-k">'+(r.fromApplied?'Times sent':'New times sent')+'</div>'+r.props.map(function(x){return '<div class="iv2-pl">'+esc(x)+'</div>';}).join('')+'</td>'
         +'<td class="iv2-acts"><div class="pt-seg" data-ia="0"><button class="pt-b" onclick="IV2.act(\'cancelProp\','+r.id+')">Cancel proposed times</button></div></td></tr>';
     });
     rows.forEach(function(r){ var sm=r.sum;
@@ -10984,12 +10989,13 @@ body #view-candidates .lx-tbl.ct-tbl.ct-nt col.l2{width:25.65%}body #view-candid
 (function(){
   function show(){
     if (document.getElementById('wlOv')) return;
+    try { if (localStorage.getItem('jfxAppliedWelcomeOff') === '1') return; } catch (e) {}
     var o = document.createElement('div'); o.id = 'wlOv'; o.className = 'wl-ov';
     o.innerHTML = '<div class="wl-box" role="dialog" aria-modal="true" aria-label="Welcome to Applied"><h2 class="wl-t">Welcome to Applied</h2>'
-      + '<p class="wl-p">These people applied to your jobs and haven’t requested an interview yet. We message them to request one, and they move to Requested when they do. You can also reach out yourself with their phone and email.</p>'
-      + '<div class="wl-f"><button type="button" class="wl-b" id="wlGo">See applicants</button></div></div>';
+      + '<p class="wl-p">Schedule interviews with applicants who haven’t requested one yet.</p>'
+      + '<div class="wl-f"><label class="wl-chk"><input type="checkbox" id="wlNo"> Don’t show me this again</label><button type="button" class="wl-b" id="wlGo">See applicants</button></div></div>';
     document.body.appendChild(o);
-    o.addEventListener('click', function(e){ if (e.target === o || e.target.id === 'wlGo') o.remove(); });
+    o.addEventListener('click', function(e){ if (e.target === o || e.target.id === 'wlGo') { try { var nb = document.getElementById('wlNo'); if (nb && nb.checked) localStorage.setItem('jfxAppliedWelcomeOff', '1'); } catch (x) {} o.remove(); } });
   }
   function hook(){
     if (!window.CXX || !CXX.setPill) return false;
@@ -11135,5 +11141,22 @@ body #view-candidates .lx-tbl.ct-tbl:has(.ia-words) col.l2{width:200px}body #vie
 <style id="applied-no-invite-css">
 /* November 29, 2026: the phone and email lines on the Applied tab */
 #view-candidates .ani-ct{color:#595959}
+</style>
+<style id="applied-schedule-interview-css">
+/* November 29, 2026: the Applied welcome window, cleaner like Indeed's (Option 1) */
+.wl-box{width:720px;max-width:calc(100vw - 48px);border-radius:16px;padding:36px 32px 24px}
+.wl-t{margin:0 0 8px;font-size:24px;line-height:32px}
+.wl-p{max-width:600px;color:#595959}
+.wl-f{margin-top:28px;justify-content:flex-end;align-items:center;gap:24px}
+.wl-chk{display:inline-flex;align-items:center;gap:8px;font-size:14px;line-height:20px;color:#2d2d2d;cursor:pointer;user-select:none}
+.wl-chk input{width:18px;height:18px;margin:0;accent-color:#0044B3;cursor:pointer}
+.wl-b{font-family:inherit;font-size:15px;font-weight:700;line-height:1}
+/* November 29, 2026: the Applied table, Schedule interview spaced evenly (Actions wider, Notes narrower) */
+body #view-candidates .lx-tbl.ct-tbl.ct-nt col.l7{width:190px}
+body #view-candidates .lx-tbl.ct-tbl.ct-nt col.l5{width:14.34%}
+@media (max-width:1499px){body #view-candidates .lx-tbl.ct-tbl.ct-nt col.l5{width:15.00%}}
+@media (max-width:1439px){body #view-candidates .lx-tbl.ct-tbl.ct-nt col.l5{width:15.34%}}
+@media (max-width:1399px){body #view-candidates .lx-tbl.ct-tbl.ct-nt col.l5{width:15.59%}}
+@media (max-width:1319px){body #view-candidates .lx-tbl.ct-tbl.ct-nt col.l5{width:15.29%}}
 </style>
 </body></html>
