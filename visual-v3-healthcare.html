@@ -8078,6 +8078,28 @@ function tmin(t){ var m=String(t).match(/(\d{1,2}):(\d{2})\s*([AP]M)/i); if(!m) 
   };
 })();
 function srcPeople(){ try { return (window.SRC&&SRC.people)?SRC.people():[]; } catch(e){ return []; } }
+/* November 29, 2026 (Scott's Loom "Select Ten Candidates for Applied Example"): ten people on Applied start out invited,
+   so "Candidates you invited" has people in it when the page opens. [how many times, which weekday after today, which time] */
+var AP_SEED={
+  s9:[1,1,2],   /* Felix Talley, Dallas */
+  s11:[2,2,5],  /* Hazel Langford, Dallas */
+  s12:[1,1,7],  /* Joelle Benson, Dallas */
+  s16:[1,3,1],  /* Bryce Hale, Chicago */
+  s17:[3,1,8],  /* Theo Gaines, Chicago */
+  s19:[1,4,4],  /* Opal Lyons, Chicago */
+  s23:[2,3,6],  /* Jalen Stanton, Chicago */
+  s26:[2,2,0],  /* Rhea Fletcher, Houston */
+  s27:[1,1,9],  /* Nora Vickers, Houston */
+  s28:[3,2,3]   /* Zane Holloway, Houston */
+};
+function apSeedTimes(n,day,ti){
+  var M=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var T=['9:00 AM','9:30 AM','10:00 AM','10:30 AM','11:00 AM','1:00 PM','1:30 PM','2:00 PM','2:30 PM','3:00 PM'];
+  var out=[], d=new Date(), k=0; d.setHours(12,0,0,0);
+  while(out.length<n){ d.setDate(d.getDate()+1); if(d.getDay()===0||d.getDay()===6) continue; k++; if(k<day) continue;
+    out.push(M[d.getMonth()]+' '+d.getDate()+' · '+T[(ti+out.length*3)%T.length]+' CT'); }
+  return out;
+}
 function srcCand(p){
   var id=1000+parseInt(String(p.id).replace(/\D/g,''),10), c=SRCC[id];
   if(!c){ c=SRCC[id]={id:id,sid:p.id,n:p.n,job:p.j,loc:p.l,em:p.n.toLowerCase().replace(/[^a-z]+/g,'.')+'@email.com',ph:scPhone(p.l,id),int:null,notes:'',
@@ -8095,6 +8117,7 @@ function srcCand(p){
     else c.iv=[];
     c.act=c.notFit?'Marked as not a fit · just now':c.stage==='sourced'?'Matched '+p.m:(c.stage==='invited'?'Invited '+(p.sent||''):(c.stage==='requested'?'Picked a time from our earlier texts':'Picked a time from your invite'));
   }
+  if(!c._apSeed){ c._apSeed=1; var sd=AP_SEED[p.id]; if(sd&&c.stage==='sourced'&&!c.invitedApplied){ c.props=apSeedTimes(sd[0],sd[1],sd[2]); c.prop=c.props[0]; c.fromApplied=true; c.invitedApplied=true; c.act='You proposed new times · 1 day ago'; } }
   return c;
 }
 /* Not a fit puts the person in Declined, "Marked as not a fit" (Scott, November 23, 2026) */
