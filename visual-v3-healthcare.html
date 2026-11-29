@@ -7221,6 +7221,7 @@ function list(){ if(window.__fromReport&&window.__rpIds&&sel!=null){ var B0=allR
     if(s.indexOf('Name')===0)return s.indexOf('A to Z')>0?a.c.n.localeCompare(b.c.n):b.c.n.localeCompare(a.c.n);
     if(s.indexOf('Interview time')===0){var x=a.lead.t?rTime(a):'',y=b.lead.t?rTime(b):'';if(!x!==!y)return x?-1:1;return s.indexOf('earliest')>0?tKey(x)-tKey(y):tKey(y)-tKey(x);}
     return s.indexOf('newest')>0?b.c.id-a.c.id:a.c.id-b.c.id;});
+  if(pill==='sourced'){ rows=rows.filter(function(r){return !r.c.invitedApplied;}).concat(rows.filter(function(r){return r.c.invitedApplied;})); }
   return rows;}
 
 /* an interview time as a number to sort by ("Apr 22 · 1:30 PM CT" -> month, day, minutes; a range counts from its start) */
@@ -7438,8 +7439,11 @@ function listHtml(){
   var noT=(pill==='sourced'||pill==='invited');   /* November 27, 2026: nobody on Applied or Invited has an interview time yet, so those two tabs have no time column */
   h+='<div class="cx-scroll"><table class="cx-tbl mx-tbl lx-tbl ct-tbl'+(noT?' ct-nt':'')+'"><colgroup><col class="l1"><col class="l2"><col class="l3"><col class="l4"><col class="l5">'+(noT?'':'<col class="l6">')+'<col class="l7"><col class="l8"></colgroup>'
     +'<thead><tr><th><span class="cx-cb'+(selRows.length&&selRows.length===rows.length?' on':'')+'" onclick="CXX.'+(selRows.length===rows.length?'clearSel()':'selAll()')+'">'+ico('tick')+'</span></th><th>Candidate</th><th>Job</th><th>Activity</th><th>Notes</th>'+(noT?'':'<th>'+ctHead()+'</th>')+'<th class="ct-ah">Actions</th><th></th></tr></thead><tbody>';
-  rows.forEach(function(r){
+  var apInv=(pill==='sourced')?rows.filter(function(r){return r.c.invitedApplied;}).length:0;
+  rows.forEach(function(r,ri){
     var c=r.c;
+    if(apInv&&ri===0&&rows.length>apInv) h+='<tr class="ap-sec"><td colspan="7">Not invited yet <span class="ap-n">('+(rows.length-apInv)+')</span></td></tr>';
+    if(apInv&&ri===rows.length-apInv) h+='<tr class="ap-sec"><td colspan="7">Invited, waiting on the candidate <span class="ap-n">('+apInv+')</span></td></tr>';
     h+='<tr><td><span class="cx-cb'+(selRows.indexOf(r.key)>-1?' on':'')+'" onclick="CXX.togSel(\''+r.key+'\')">'+ico('tick')+'</span></td>'
       +'<td>'+ctWho(r)+'</td><td>'+ctSecond(r)+'</td><td>'+ctAct(r)+'</td><td>'+noteCell(c)+'</td>'+(noT?'':'<td>'+ctTime(r)+'</td>')+ctActs(r)+'</tr>';
   });
@@ -7612,6 +7616,11 @@ function cancelIv(id){
   m.classList.add('open');
 }
 function reAccept(id){reinstate(id);accept(id);}
+function demoPick(id){ var c=get(id); if(!c||!c.invitedApplied) return;
+  var p=String((c.props||[c.prop])[0]).replace(/&middot;/g,'·'), m=p.match(/^([A-Za-z]+) (\d+) · (.+)$/), t=m?(m[1].slice(0,3)+' '+m[2]+' · '+m[3]):p;
+  c.iv=c.iv||[]; c.iv.push({ev:c.ev,k:'soon',t:t,by:'Emily Chen',st:'Confirmed'});
+  c.stage='scheduled'; c.invitedApplied=false; c.fromApplied=false; c.prop=null; c.props=null; c.act='Interview confirmed · just now'; render();
+  if(typeof showToast==='function') showToast('success','Demo: '+esc(c.n.split(' ')[0])+' picked '+esc(p)+'. '+esc(c.n)+' moved to Scheduled.'); }
 function setFb(id,v){var c=get(id);var x=ivFor(c);
   if(x){ if(v) x.rate=v; else delete x.rate; }
   openMenu='';render();}
@@ -7686,10 +7695,12 @@ function headHtml(c){
         +'<button onclick="return false">Download resume</button>'
       +'</span>':'')+'</span></div>'
     +'<div class="cd-pfacts">'+btn('sec','CXX.openDock('+c.id+')','Message','msg')+callBtn(c)+btn('sec','CXX.rowAct('+c.id+',&quot;View resume&quot;)','View resume','doc')
-    +'<span style="position:relative;margin-left:auto"><span class="cd-status mx-stage"><b>Stage:</b><span class="v">'+STAGEL[c.stage]+'</span></span></span></div>'
+    +'<span style="position:relative;margin-left:auto"><span class="cd-status mx-stage"><b>Stage:</b><span class="v">'+((c.stage==='sourced'&&c.invitedApplied)?'Invited':STAGEL[c.stage])+'</span></span></span></div>'
     +statusCard(c)+'</div>';
 }
 function ivTabHtml(c){
+  if(c.stage==='sourced'&&c.invitedApplied){ var f0=esc(c.n.split(' ')[0]);
+    return '<div class="mx-empty"><h3>Invited, no time picked yet</h3><p>'+f0+' can pick one of the times you proposed: '+(c.props||[c.prop]).map(function(x){return esc(fullM(String(x).replace(/&middot;/g,'·')));}).join(', ')+'.</p></div>'; }
   if(c.stage==='sourced'||c.stage==='invited'){ var f=esc(c.n.split(' ')[0]);
     return c.stage==='sourced'
       ? '<div class="mx-empty"><h3>No interviews yet</h3><p>'+f+' applied for your '+esc(c.job)+' job for the '+esc(EVS[c.ev].n)+' on '+esc(c.matched||'')+'. Our three scheduling texts went out, and '+f+' hasn’t requested an interview yet.</p>'+btn('pri','CXX.sched('+c.id+')','Schedule interview','cal')+'</div>'
@@ -7915,6 +7926,7 @@ function ctAge(c){ var w=String(c.act||'').split('·').pop().trim(); if(/yesterd
 function ctTwo(st,a,b){ return '<div class="ct-a1'+(st==='noshow'?' red':'')+'">'+a+'</div>'+(b?'<div class="ct-a2">'+b+'</div>':''); }
 function ctAct(r){
   var c=r.c, st=r.stage, w=lxWhen(r);
+  if(st==='sourced'&&c.invitedApplied){ var ip=c.props||[c.prop]; return ctTwo(st,'Invited, waiting on '+esc(c.n.split(' ')[0]),'Proposed: '+esc(fullM(String(ip[0]).replace(/&middot;/g,'·')))+(ip.length>1?' +'+(ip.length-1)+' more':'')); }
   if(st==='sourced') return ctTwo(st,'Hasn’t requested an interview yet','Applied '+esc(c.matched||''));
   if(st==='invited'){ var sm=(window.SRC&&SRC.summary)?SRC.summary(c.sid):null;
     return ctTwo(st,(sm&&sm.auto)?'Invited automatically':'Invited',esc(c.sent||''))+(sm?'<div class="ct-a2 om-sig">'+sm.sig+'</div>':''); }
@@ -7948,6 +7960,7 @@ function ctActs(r){
     pre='<div class="ia-ig ia-words" data-ia="1">'+ctWb('ok','Accept','CXX.accept('+id+')')+ctWb('no','Decline','CXX.decline('+id+')')+ctWb('rs','Reschedule','CXX.sched('+id+')')+'</div>'; }
   else if(st==='requested') it=[VD,SM,['Cancel proposed times','CXX.cancelProp('+id+')',1]];
   else if(st==='invited'){ it=[VD,SM]; pre='<a class="fx-lk" onclick="CXX.srcCancel('+id+')">Cancel invite</a>'; }   /* "We would just want cancel invite. They can view the messages by clicking in." */
+  else if(st==='sourced'&&c.invitedApplied){ it=[VD,SM,['Cancel proposed times','CXX.cancelProp('+id+')',1]]; pre='<button type="button" class="src-demo ap-demo" title="Demo only: acts as the candidate" onclick="event.stopPropagation();CXX.demoPick('+id+')">&#9654; Demo: '+esc(c.n.split(' ')[0])+' picks a time</button>'; }
   else if(st==='sourced'){ it=(window.SRC&&SRC.hasSetup&&SRC.hasSetup(c.sid))?[VD,['Invite with changes','CXX.srcInviteFull('+id+')'],['Not a fit','CXX.notFit('+id+')'],SM]:[VD,['Not a fit','CXX.notFit('+id+')'],SM];
     pre='<button class="mx-inv" onclick="CXX.sched('+id+')">Schedule interview</button>'; }
   else if(st==='scheduled') it=[VD,['Reschedule','CXX.sched('+id+')'],SM,['Cancel interview','CXX.cancelIv('+id+')',1]];
@@ -8009,8 +8022,8 @@ function closeProp(){ var m=document.getElementById('cxPropModal'); if(m) m.clas
 function confirmProp(){ var cb=document.getElementById('cxPropDontAsk'); if(cb&&cb.checked) skipPropWarn=true; if(cb) cb.checked=false; var id=pendingProp; closeProp(); if(id!=null) doCancelProp(id); }
 function doCancelProp(id){
   var c=get(id); if(!c) return;
-  if(c.fromApplied){ c.prop=null; c.props=null; c.stage='sourced'; c.fromApplied=false; c.act=''; openMenu=''; render();
-    if(typeof showToast==='function') showToast('success','Times canceled for '+esc(c.n)+'. '+esc(c.n.split(' ')[0])+' is back under Applied.'); return; }
+  if(c.fromApplied){ c.prop=null; c.props=null; c.stage='sourced'; c.fromApplied=false; c.invitedApplied=false; c.act=''; openMenu=''; render();
+    if(typeof showToast==='function') showToast('success','Times canceled for '+esc(c.n)+'. '+esc(c.n.split(' ')[0])+' is back under Applied, in Not invited yet.'); return; }
   c.prop=null; c.props=null; c.act='Proposal canceled · just now'; openMenu=''; render();
   if(typeof showToast==='function') showToast('success','Proposal canceled for '+esc(c.n)+'. The requested time is back, for you to accept, decline or reschedule.');
 }
@@ -8036,7 +8049,7 @@ function tmin(t){ var m=String(t).match(/(\d{1,2}):(\d{2})\s*([AP]M)/i); if(!m) 
       if(ivOn&&ivOn.classList.contains('active')&&typeof showToast==='function')
         showToast('success',(times.length===1?'Interview time sent to ':'Interview times sent to ')+esc(c.n)+'. '+esc(c.n.split(' ')[0])+' is now under Waiting on the candidate.'); /* November 27, 2026: the words about being lower on the page are gone; Pending lists one kind at a time now */
     }
-    if(fromApplied&&c.stage==='requested'&&c.prop&&typeof showToast==='function') showToast('success',(times.length===1?'Interview time sent to ':'Interview times sent to ')+esc(c.n)+'. '+esc(c.n.split(' ')[0])+' is now under Requested, waiting on the candidate.');
+    if(fromApplied&&c.stage==='requested'&&c.prop){ c.stage='sourced'; c.invitedApplied=true; render(); if(window.CXNEXT) CXNEXT(c, times.length); }
     return r;
   };
 })();
@@ -8241,7 +8254,11 @@ function scAgo(c,re){ var a=String(c.act||''); return re.test(a)&&a.indexOf('·'
 function statusCard(c){
   var r=scRow(c), st=r.stage, id=c.id, f=esc(c.n.split(' ')[0]), ev=EVS[r.ev]?EVS[r.ev].n:(EVS[c.ev]?EVS[c.ev].n:'');
   var k='', tag='', t='', sub='', acts='', icon=scIco(c), fmt=SC_FMT[cxM(c)]||'Interview';
-  if(st==='sourced'){
+  if(st==='sourced'&&c.invitedApplied){
+    icon=ico('send'); k='Invited'; tag=scTag('Waiting on the candidate','blue');
+    t=propHtml(c); sub=esc(ev)+' &middot; '+f+' picks one of your times.';
+    acts=scB('o','CXX.cancelProp('+id+')','Cancel proposal');
+  } else if(st==='sourced'){
     /* "Applied" (was "Sourced", then "Matched"): these people applied (Scott, November 23, 2026) */
     icon=ico('search'); k='Applied'; tag=c.prevInvite?scTag('Invited before','grey'):'';
     t='Hasn&rsquo;t requested an interview yet';
@@ -8358,7 +8375,7 @@ function evLbl(d){ var n=''; for(var k in EVS){ if(EVS[k].d===d) n=EVS[k].n; } v
 /* what the Interviews page needs from the shared list (m = video, phone or person) */
 function ivRows(){ return allRows().map(function(r){ var c=r.c;
   return {id:c.id, n:c.n, job:c.job, loc:c.loc||'', stage:r.stage, ev:EVS[r.ev]?EVS[r.ev].n:'', evd:EVS[r.ev]?EVS[r.ev].d:'', evl:EVS[r.ev]?evLbl(EVS[r.ev].d):'', time:fullM(rTime(r)), chip:cxChip(c).replace(' &bull; ',''), m:cxM(c),
-    by:(r.lead&&r.lead.by&&r.lead.by!=='Not assigned')?r.lead.by:'', prop:(r.stage==='requested'&&c.prop)?fullM(propHtml(c)):'', props:(r.stage==='requested'&&c.prop)?(c.props||[c.prop]).map(function(x){return fullM(String(x).replace(/&middot;/g,'·'));}):[], fb:rFb(r)||'',
+    by:(r.lead&&r.lead.by&&r.lead.by!=='Not assigned')?r.lead.by:'', prop:((r.stage==='requested'||c.invitedApplied)&&c.prop)?fullM(propHtml(c)):'', props:((r.stage==='requested'||c.invitedApplied)&&c.prop)?(c.props||[c.prop]).map(function(x){return fullM(String(x).replace(/&middot;/g,'·'));}):[], fb:rFb(r)||'',
     sid:c.sid||'', sent:c.sent||'', sum:(r.stage==='invited'&&window.SRC&&SRC.summary)?SRC.summary(c.sid):null,
     today:(c.iv||[]).some(function(x){return x.k==='soon'&&x.ev===TODAY;}), act:String(c.act||''), nt:!!String(c.notes||'').trim(), fromApplied:!!c.fromApplied}; }); }
 
@@ -8444,7 +8461,7 @@ var tipOff=false, tipQ=false;
 function tipOffNow(){ tipOff=true; render(); }
 function tipQuiet(){ tipQ=true; }
 function tipLeave(el){ tipQ=false; if(el) el.classList.remove('quiet'); }
-window.CXX={closeP:closeP,lobArrive:lobArrive,rpArrive:rpArrive,rpCands:rpCands,tipOff:tipOffNow,tipQuiet:tipQuiet,tipLeave:tipLeave,ivRows:ivRows,unNotFit:unNotFit,call:call,copyPh:copyPh,goLobby:goLobby,srcInvite:srcInvite,srcInviteFull:srcInviteFull,srcCancel:srcCancel,srcPanel:srcPanel,notFit:notFit,markIv:markIv,goPill:goPill,cancelProp:cancelProp,closeProp:closeProp,confirmProp:confirmProp,accept:accept,back:back,closeDecline:closeDecline,confirmDecline:confirmDecline,sched:sched,cancelIv:cancelIv,reAccept:reAccept,setFb:setFb,openNotes:openNotes,_noteSave:_noteSave,clearSel:clearSel,decline:decline,noshow:noshow,om:om,openDock:openDock,open_:open_,reinstate:reinstate,rowAct:rowAct,selAll:selAll,setPTab:setPTab,setPill:setPill,setScope:setScope,setStage:setStage,setRowStage:setRowStage,setRowFb:setRowFb,setEvd:setEvd,step:step,togSel:togSel,toggleMenu:toggleMenu,toggleScope:toggleScope,toggleSec:toggleSec,toggleSt:toggleSt,setSort:setSort,setJob:setJob,setRate:setRate,closeDock:closeDock,render:render,setQ:setQ,exportSel:exportSel};
+window.CXX={demoPick:demoPick,closeP:closeP,lobArrive:lobArrive,rpArrive:rpArrive,rpCands:rpCands,tipOff:tipOffNow,tipQuiet:tipQuiet,tipLeave:tipLeave,ivRows:ivRows,unNotFit:unNotFit,call:call,copyPh:copyPh,goLobby:goLobby,srcInvite:srcInvite,srcInviteFull:srcInviteFull,srcCancel:srcCancel,srcPanel:srcPanel,notFit:notFit,markIv:markIv,goPill:goPill,cancelProp:cancelProp,closeProp:closeProp,confirmProp:confirmProp,accept:accept,back:back,closeDecline:closeDecline,confirmDecline:confirmDecline,sched:sched,cancelIv:cancelIv,reAccept:reAccept,setFb:setFb,openNotes:openNotes,_noteSave:_noteSave,clearSel:clearSel,decline:decline,noshow:noshow,om:om,openDock:openDock,open_:open_,reinstate:reinstate,rowAct:rowAct,selAll:selAll,setPTab:setPTab,setPill:setPill,setScope:setScope,setStage:setStage,setRowStage:setRowStage,setRowFb:setRowFb,setEvd:setEvd,step:step,togSel:togSel,toggleMenu:toggleMenu,toggleScope:toggleScope,toggleSec:toggleSec,toggleSt:toggleSt,setSort:setSort,setJob:setJob,setRate:setRate,closeDock:closeDock,render:render,setQ:setQ,exportSel:exportSel};
 
 /* ---------- bootstrap ---------- */
 try {
@@ -10203,7 +10220,7 @@ document.addEventListener('click', function(e){
   var CLOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
   function cols(){ return '<colgroup><col class="t1"><col class="t2"><col class="t3"><col class="t4"><col class="t6"></colgroup>'; }
   function invited(R){
-    var props=R.filter(function(r){return r.stage==='requested'&&r.prop;}), rows=R.filter(function(r){return r.stage==='invited';}), n=props.length+rows.length;
+    var props=R.filter(function(r){return (r.stage==='requested'||r.fromApplied)&&r.prop;}), rows=R.filter(function(r){return r.stage==='invited';}), n=props.length+rows.length;
     if(!n) return {h:'', ids:[], n:0};
     var h='<div class="iv2-hd pt-hd"><svg class="pt-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#E8970C"/><path d="M12 7.5V12l3 2" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>Waiting on the candidate\'s response ('+n+')</h3></div>';
     h+='<table class="iv2-tbl pt-tbl">'+cols()
@@ -11159,4 +11176,28 @@ body #view-candidates .lx-tbl.ct-tbl.ct-nt col.l5{width:14.34%}
 @media (max-width:1399px){body #view-candidates .lx-tbl.ct-tbl.ct-nt col.l5{width:15.59%}}
 @media (max-width:1319px){body #view-candidates .lx-tbl.ct-tbl.ct-nt col.l5{width:15.29%}}
 </style>
+<style id="applied-invited-css">
+/* November 29, 2026: Applied in two sections once anyone is invited; the window after Send */
+#view-candidates tr.ap-sec{height:auto!important}
+#view-candidates tr.ap-sec>td{background:#f7f6f5!important;font:600 15px/22px 'Noto Sans',system-ui,sans-serif!important;color:#2d2d2d!important;padding:11px 16px!important;text-align:left!important;vertical-align:middle!important;height:auto!important;border-top:1px solid #e4e2e0;cursor:default}
+#view-candidates tr.ap-sec .ap-n{color:#767676;font-weight:400}
+#view-candidates .ap-demo{white-space:nowrap}
+.nx-times{margin:12px auto 0;font-size:14px;line-height:20px;color:#595959}
+</style>
+<script id="applied-invited-js">
+/* November 29, 2026: the window after Send from Applied, and the demo stand-in for the candidate picking a time */
+window.CXNEXT=function(c, n){
+  var name=String(c.n), f=name.split(' ')[0], props=(c.props||[c.prop]).map(function(x){return String(x).replace(/&middot;/g,'·');});
+  setTimeout(function(){ document.querySelectorAll('.jfx-toast').forEach(function(e){ e.remove(); }); }, 30);
+  var off=false; try { off = localStorage.getItem('jfxInvitedNextOff') === '1'; } catch (e) {}
+  if (off) { setTimeout(function(){ if (typeof showToast==='function') showToast('success', (n===1?'Interview time sent to ':'Interview times sent to ')+name+'. '+f+' is under Applied, marked Invited.'); }, 60); return; }
+  var o=document.createElement('div'); o.className='wl-ov'; o.id='nxOv';
+  o.innerHTML='<div class="wl-box" role="dialog" aria-modal="true" aria-label="What happens next"><h2 class="wl-t">'+name+' has been invited</h2>'
+    +'<p class="wl-p">'+f+' can now pick one of the times you proposed. Once '+f+' accepts a time, they’ll show up under Scheduled with the date and time of their interview. Until then, they stay under Applied, marked Invited.</p>'
+    +'<p class="nx-times">You proposed: '+props.join(', ')+'</p>'
+    +'<div class="wl-f"><label class="wl-chk"><input type="checkbox" id="nxNo"> Don’t show me this again</label><button type="button" class="wl-b" id="nxGo">Got it</button></div></div>';
+  document.body.appendChild(o);
+  o.addEventListener('click', function(e){ if (e.target===o || e.target.id==='nxGo') { try { var b=document.getElementById('nxNo'); if (b && b.checked) localStorage.setItem('jfxInvitedNextOff','1'); } catch (x) {} o.remove(); } });
+};
+</script>
 </body></html>
