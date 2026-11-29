@@ -7437,17 +7437,35 @@ function listHtml(){
       +'<a class="fx-lk au-lk" onclick="SRC.editor()">Automation settings</a></div>':'<div class="au-gap"></div>')
       +'<button type="button" class="src-demo au-demo" title="Demo only: acts as a new applicant" onclick="SRC.demoApply()">&#9654; Demo: a new person applies</button></div>'; }
   var noT=(pill==='sourced'||pill==='invited');   /* November 27, 2026: nobody on Applied or Invited has an interview time yet, so those two tabs have no time column */
-  h+='<div class="cx-scroll"><table class="cx-tbl mx-tbl lx-tbl ct-tbl'+(noT?' ct-nt':'')+'"><colgroup><col class="l1"><col class="l2"><col class="l3"><col class="l4"><col class="l5">'+(noT?'':'<col class="l6">')+'<col class="l7"><col class="l8"></colgroup>'
-    +'<thead><tr><th><span class="cx-cb'+(selRows.length&&selRows.length===rows.length?' on':'')+'" onclick="CXX.'+(selRows.length===rows.length?'clearSel()':'selAll()')+'">'+ico('tick')+'</span></th><th>Candidate</th><th>Job</th><th>Activity</th><th>Notes</th>'+(noT?'':'<th>'+ctHead()+'</th>')+'<th class="ct-ah">Actions</th><th></th></tr></thead><tbody>';
-  var apInv=(pill==='sourced')?rows.filter(function(r){return r.c.invitedApplied;}).length:0;
-  rows.forEach(function(r,ri){
-    var c=r.c;
-    if(apInv&&ri===0&&rows.length>apInv) h+='<tr class="ap-sec"><td colspan="7">Not invited yet <span class="ap-n">('+(rows.length-apInv)+')</span></td></tr>';
-    if(apInv&&ri===rows.length-apInv) h+='<tr class="ap-sec"><td colspan="7">Invited, waiting on the candidate <span class="ap-n">('+apInv+')</span></td></tr>';
-    h+='<tr><td><span class="cx-cb'+(selRows.indexOf(r.key)>-1?' on':'')+'" onclick="CXX.togSel(\''+r.key+'\')">'+ico('tick')+'</span></td>'
-      +'<td>'+ctWho(r)+'</td><td>'+ctSecond(r)+'</td><td>'+ctAct(r)+'</td><td>'+noteCell(c)+'</td>'+(noT?'':'<td>'+ctTime(r)+'</td>')+ctActs(r)+'</tr>';
-  });
-  h+='</tbody></table></div>';
+  /* November 29, 2026 (Scott's Loom "Clarifying Candidate Invitation Status Display", then "Option 1"): Applied shows two
+     boxes like the lobby, "Candidates to schedule" first, then "Candidates you invited". Each has a bold title with its
+     count, an arrow that folds it, and its own column titles; its tick box selects the people in that box. With nobody
+     invited, only the first box shows. Every other tab keeps one plain list. */
+  function tblHtml(set,box){
+    var on=box?(set.length&&set.every(function(r){return selRows.indexOf(r.key)>-1;})):(selRows.length&&selRows.length===rows.length);
+    var t='<div class="cx-scroll"><table class="cx-tbl mx-tbl lx-tbl ct-tbl'+(noT?' ct-nt':'')+'"><colgroup><col class="l1"><col class="l2"><col class="l3"><col class="l4"><col class="l5">'+(noT?'':'<col class="l6">')+'<col class="l7"><col class="l8"></colgroup>'
+      +'<thead><tr><th><span class="cx-cb'+(on?' on':'')+'" onclick="CXX.'+(box?'selBox(\''+box+'\')':(selRows.length===rows.length?'clearSel()':'selAll()'))+'">'+ico('tick')+'</span></th><th>Candidate</th><th>Job</th><th>Activity</th><th>Notes</th>'+(noT?'':'<th>'+ctHead()+'</th>')+'<th class="ct-ah">Actions</th><th></th></tr></thead><tbody>';
+    set.forEach(function(r){
+      var c=r.c;
+      t+='<tr><td><span class="cx-cb'+(selRows.indexOf(r.key)>-1?' on':'')+'" onclick="CXX.togSel(\''+r.key+'\')">'+ico('tick')+'</span></td>'
+        +'<td>'+ctWho(r)+'</td><td>'+ctSecond(r)+'</td><td>'+ctAct(r)+'</td><td>'+noteCell(c)+'</td>'+(noT?'':'<td>'+ctTime(r)+'</td>')+ctActs(r)+'</tr>';
+    });
+    if(box&&!set.length) t+='<tr class="ap-none"><td colspan="'+(noT?7:8)+'">No candidates to schedule.</td></tr>';
+    return t+'</tbody></table></div>';
+  }
+  function apBox(k,title,set){
+    var F=window.APF||(window.APF={}), f=!!F[k];
+    var ic=(k==='a')?'<svg class="ap-ico" viewBox="0 0 24 24" fill="none" stroke="#0044B3" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 13.5v5M9.5 16h5"/></svg>'
+      :'<svg class="ap-ico" viewBox="0 0 24 24" fill="none" stroke="#0044B3" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v5l3 2"/></svg>';
+    return '<div class="ap-box'+(f?' folded':'')+'"><div class="ap-bh" role="button" tabindex="0" aria-expanded="'+(f?'false':'true')+'" onclick="CXX.apFold(\''+k+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();CXX.apFold(\''+k+'\');}">'
+      +'<svg class="ap-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 15 12 9 18 15"/></svg>'+ic
+      +'<span class="ap-bt">'+title+' ('+set.length+')</span></div>'
+      +(f?'':'<div class="ap-bb">'+tblHtml(set,k)+'</div>')+'</div>';
+  }
+  if(pill==='sourced'&&rows.length){
+    var apA=rows.filter(function(r){return !r.c.invitedApplied;}), apB=rows.filter(function(r){return r.c.invitedApplied;});
+    h+=apBox('a','Candidates to schedule',apA)+(apB.length?apBox('b','Candidates you invited',apB):'');
+  } else h+=tblHtml(rows,'');
   if(!rows.length) h+='<div style="padding:56px 0;text-align:center;color:#767676">No candidates in this filter.</div>';
   else h+='<div class="cx-foot">Showing 1–'+rows.length+' of '+rows.length+' candidates &middot; each person once, with their latest interview</div>';
   return h;
@@ -7616,6 +7634,12 @@ function cancelIv(id){
   m.classList.add('open');
 }
 function reAccept(id){reinstate(id);accept(id);}
+/* November 29, 2026: the Applied boxes fold like the lobby's (kept while the page is open); a box's tick box selects that box */
+function apFold(k){ var F=window.APF||(window.APF={}); F[k]=!F[k]; openMenu=''; render(); }
+function selBox(k){ var keys=list().filter(function(r){return k==='b'?!!r.c.invitedApplied:!r.c.invitedApplied;}).map(function(r){return r.key;});
+  var all=keys.length&&keys.every(function(x){return selRows.indexOf(x)>-1;});
+  if(all) selRows=selRows.filter(function(x){return keys.indexOf(x)<0;}); else keys.forEach(function(x){ if(selRows.indexOf(x)<0) selRows.push(x); });
+  render(); }
 function demoPick(id){ var c=get(id); if(!c||!c.invitedApplied) return;
   var p=String((c.props||[c.prop])[0]).replace(/&middot;/g,'·'), m=p.match(/^([A-Za-z]+) (\d+) · (.+)$/), t=m?(m[1].slice(0,3)+' '+m[2]+' · '+m[3]):p;
   c.iv=c.iv||[]; c.iv.push({ev:c.ev,k:'soon',t:t,by:'Emily Chen',st:'Confirmed'});
@@ -8023,7 +8047,7 @@ function confirmProp(){ var cb=document.getElementById('cxPropDontAsk'); if(cb&&
 function doCancelProp(id){
   var c=get(id); if(!c) return;
   if(c.fromApplied){ c.prop=null; c.props=null; c.stage='sourced'; c.fromApplied=false; c.invitedApplied=false; c.act=''; openMenu=''; render();
-    if(typeof showToast==='function') showToast('success','Times canceled for '+esc(c.n)+'. '+esc(c.n.split(' ')[0])+' is back under Applied, in Not invited yet.'); return; }
+    if(typeof showToast==='function') showToast('success','Times canceled for '+esc(c.n)+'. '+esc(c.n.split(' ')[0])+' is back under Applied, in Candidates to schedule.'); return; }
   c.prop=null; c.props=null; c.act='Proposal canceled · just now'; openMenu=''; render();
   if(typeof showToast==='function') showToast('success','Proposal canceled for '+esc(c.n)+'. The requested time is back, for you to accept, decline or reschedule.');
 }
@@ -8461,7 +8485,7 @@ var tipOff=false, tipQ=false;
 function tipOffNow(){ tipOff=true; render(); }
 function tipQuiet(){ tipQ=true; }
 function tipLeave(el){ tipQ=false; if(el) el.classList.remove('quiet'); }
-window.CXX={demoPick:demoPick,closeP:closeP,lobArrive:lobArrive,rpArrive:rpArrive,rpCands:rpCands,tipOff:tipOffNow,tipQuiet:tipQuiet,tipLeave:tipLeave,ivRows:ivRows,unNotFit:unNotFit,call:call,copyPh:copyPh,goLobby:goLobby,srcInvite:srcInvite,srcInviteFull:srcInviteFull,srcCancel:srcCancel,srcPanel:srcPanel,notFit:notFit,markIv:markIv,goPill:goPill,cancelProp:cancelProp,closeProp:closeProp,confirmProp:confirmProp,accept:accept,back:back,closeDecline:closeDecline,confirmDecline:confirmDecline,sched:sched,cancelIv:cancelIv,reAccept:reAccept,setFb:setFb,openNotes:openNotes,_noteSave:_noteSave,clearSel:clearSel,decline:decline,noshow:noshow,om:om,openDock:openDock,open_:open_,reinstate:reinstate,rowAct:rowAct,selAll:selAll,setPTab:setPTab,setPill:setPill,setScope:setScope,setStage:setStage,setRowStage:setRowStage,setRowFb:setRowFb,setEvd:setEvd,step:step,togSel:togSel,toggleMenu:toggleMenu,toggleScope:toggleScope,toggleSec:toggleSec,toggleSt:toggleSt,setSort:setSort,setJob:setJob,setRate:setRate,closeDock:closeDock,render:render,setQ:setQ,exportSel:exportSel};
+window.CXX={apFold:apFold,selBox:selBox,demoPick:demoPick,closeP:closeP,lobArrive:lobArrive,rpArrive:rpArrive,rpCands:rpCands,tipOff:tipOffNow,tipQuiet:tipQuiet,tipLeave:tipLeave,ivRows:ivRows,unNotFit:unNotFit,call:call,copyPh:copyPh,goLobby:goLobby,srcInvite:srcInvite,srcInviteFull:srcInviteFull,srcCancel:srcCancel,srcPanel:srcPanel,notFit:notFit,markIv:markIv,goPill:goPill,cancelProp:cancelProp,closeProp:closeProp,confirmProp:confirmProp,accept:accept,back:back,closeDecline:closeDecline,confirmDecline:confirmDecline,sched:sched,cancelIv:cancelIv,reAccept:reAccept,setFb:setFb,openNotes:openNotes,_noteSave:_noteSave,clearSel:clearSel,decline:decline,noshow:noshow,om:om,openDock:openDock,open_:open_,reinstate:reinstate,rowAct:rowAct,selAll:selAll,setPTab:setPTab,setPill:setPill,setScope:setScope,setStage:setStage,setRowStage:setRowStage,setRowFb:setRowFb,setEvd:setEvd,step:step,togSel:togSel,toggleMenu:toggleMenu,toggleScope:toggleScope,toggleSec:toggleSec,toggleSt:toggleSt,setSort:setSort,setJob:setJob,setRate:setRate,closeDock:closeDock,render:render,setQ:setQ,exportSel:exportSel};
 
 /* ---------- bootstrap ---------- */
 try {
@@ -11200,4 +11224,17 @@ window.CXNEXT=function(c, n){
   o.addEventListener('click', function(e){ if (e.target===o || e.target.id==='nxGo') { try { var b=document.getElementById('nxNo'); if (b && b.checked) localStorage.setItem('jfxInvitedNextOff','1'); } catch (x) {} o.remove(); } });
 };
 </script>
+<style id="applied-boxes-css">
+/* November 29, 2026: Applied in two boxes like the lobby (same card, title, arrow and spacing as the lobby's sections) */
+#view-candidates .ap-box{background:#fff;border:1px solid #d4d2d0;border-radius:12px;margin:0 0 16px}
+#view-candidates .ap-bh{display:flex;align-items:center;gap:8px;padding:16px 20px;cursor:pointer;user-select:none;border-radius:12px}
+#view-candidates .ap-bh:focus-visible{outline:2px solid #0044B3;outline-offset:-2px}
+#view-candidates .ap-chev{width:18px;height:18px;color:#595959;flex-shrink:0;transition:transform .2s}
+#view-candidates .ap-box.folded .ap-chev{transform:rotate(180deg)}
+#view-candidates .ap-ico{width:18px;height:18px;flex-shrink:0}
+#view-candidates .ap-bt{font-size:20px;line-height:30px;font-weight:700;color:#2d2d2d}
+#view-candidates .ap-bb{padding:0 20px 20px}
+#view-candidates tr.ap-none{height:auto!important}
+#view-candidates tr.ap-none>td{text-align:center!important;padding:20px 14px!important;color:#595959!important;background:#f9f8f7!important;font-size:14px!important;height:auto!important}
+</style>
 </body></html>
