@@ -7415,14 +7415,17 @@ function listHtml(){
 
   h+='<div class="cx-pills mx-pills">'+PILLS.map(function(p){
     var wn=(p.k==='requested'&&!window.CX_EMPTY)?waitingOnYou():0; /* November 27, 2026: an amber dot on Requested = someone there is waiting on you */
-      var b='<button class="cx-pill'+(pill===p.k?' on':'')+(wn?' rq-has':'')+'" onclick="'+(p.k==='sourced'?'CXX.tipQuiet();':'')+'CXX.setPill(\''+p.k+'\')"'
+      var b='<button class="cx-pill'+(pill===p.k?' on':'')+(wn?' rq-has':'')+'" onclick="CXX.tipQuiet();CXX.setPill(\''+p.k+'\')"'
         +(wn?' aria-label="'+p.l+' ('+countFor(p.k)+'), '+wn+' waiting on you"':'')+'>'+p.l+' ('+(window.CX_EMPTY?0:countFor(p.k))+')'
-        +(wn?'<span class="rq-dot" aria-hidden="true"></span><span class="rq-tip" aria-hidden="true">'+wn+' waiting on you</span>':'')+'</button>';
+        +(wn?'<span class="rq-dot" aria-hidden="true"></span>'+(tnShow()?'':'<span class="rq-tip" aria-hidden="true">'+wn+' waiting on you</span>'):'')+'</button>';
     /* Scott, November 24, 2026: no "i" on the Applied tab. Resting the mouse on the tab shows the note, and the note has a tick
        box to stop it from showing again. The tab sits in a wrapper so the note and its tick box are beside the button, not
        inside it (a tick box inside a button would press the tab too). */
-    return (p.k==='sourced'&&!tipOff)?'<span class="mx-pw'+(tipQ?' quiet':'')+'" onmouseleave="CXX.tipLeave(this)">'+b
-      +'<span class="mx-ptip" role="tooltip">People who applied to your jobs and haven’t scheduled an interview yet. Some never started scheduling, and some started and didn’t finish.<label class="mx-ptck"><input type="checkbox" onchange="CXX.tipOff()"><span>Don’t show me this again</span></label></span></span>':b;
+    /* November 29, 2026 (Scott: a note on every tab, with "Don't show this message again"; Option 1) */
+    var tn={'':'Everyone who applied to your jobs, at every step.',sourced:'Applied and haven’t booked an interview yet.',requested:'Candidates who asked for an interview time, or that you sent new times to.',scheduled:'Candidates with an interview date and time.',interviewed:'Candidates you’ve interviewed. Add your feedback here.',noshow:'Candidates who missed their interview.',declined:'Candidates you declined or marked as not a fit.'}[p.k];
+    return (tn&&tnShow())?'<span class="mx-pw tn-pw'+(tipQ?' quiet':'')+'" onmouseleave="CXX.tipLeave(this)">'+b
+      +'<span class="mx-ptip tn-tip" role="tooltip"><b class="tn-t">'+p.l+'</b>'+tn+(wn?'<span class="tn-wait"><span class="tn-dot" aria-hidden="true"></span>'+wn+' waiting on you</span>':'')
+      +'<label class="mx-ptck"><input type="checkbox" onchange="CXX.tipOff()"><span>Don’t show this message again</span></label></span></span>':b;
   }).join('')+'</div>';
 
   /* Event, Job, Feedback, then Sort by (Scott, November 28, 2026: "Your pick", then "green light, update the prototype") */
@@ -8537,7 +8540,8 @@ document.addEventListener('click',function(e){
 },true);
 /* the Applied tab's note: gone once its box is ticked; quiet right after a click on the tab, until the mouse leaves */
 var tipOff=false, tipQ=false;
-function tipOffNow(){ tipOff=true; render(); }
+function tipOffNow(){ tipOff=true; try{ localStorage.setItem('jfxTabNotesOff','1'); }catch(e){} render(); }
+function tnShow(){ if(tipOff) return false; try{ return localStorage.getItem('jfxTabNotesOff')!=='1'; }catch(e){ return true; } }
 function tipQuiet(){ tipQ=true; }
 function tipLeave(el){ tipQ=false; if(el) el.classList.remove('quiet'); }
 window.CXX={setEmpty:setEmpty,apFold:apFold,selBox:selBox,demoFirst:demoFirst,demoPick:demoPick,closeP:closeP,lobArrive:lobArrive,rpArrive:rpArrive,rpCands:rpCands,tipOff:tipOffNow,tipQuiet:tipQuiet,tipLeave:tipLeave,ivRows:ivRows,unNotFit:unNotFit,call:call,copyPh:copyPh,goLobby:goLobby,srcInvite:srcInvite,srcInviteFull:srcInviteFull,srcCancel:srcCancel,srcPanel:srcPanel,notFit:notFit,markIv:markIv,goPill:goPill,cancelProp:cancelProp,closeProp:closeProp,confirmProp:confirmProp,accept:accept,back:back,closeDecline:closeDecline,confirmDecline:confirmDecline,sched:sched,cancelIv:cancelIv,reAccept:reAccept,setFb:setFb,openNotes:openNotes,_noteSave:_noteSave,clearSel:clearSel,decline:decline,noshow:noshow,om:om,openDock:openDock,open_:open_,reinstate:reinstate,rowAct:rowAct,selAll:selAll,setPTab:setPTab,setPill:setPill,setScope:setScope,setStage:setStage,setRowStage:setRowStage,setRowFb:setRowFb,setEvd:setEvd,step:step,togSel:togSel,toggleMenu:toggleMenu,toggleScope:toggleScope,toggleSec:toggleSec,toggleSt:toggleSt,setSort:setSort,setJob:setJob,setRate:setRate,closeDock:closeDock,render:render,setQ:setQ,exportSel:exportSel};
@@ -11361,4 +11365,13 @@ body:has(#view-candidates.active) .cx-empty-sw{display:flex}
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', add); else add();
 })();
 </script>
+<style id="candidates-tab-notes-css">
+/* November 29, 2026: a note on every Candidates tab (the old Applied note's look), with "Don't show this message again" */
+body #view-candidates .mx-pw.tn-pw .mx-ptip{display:block!important;width:320px;font-size:13px;line-height:19px;padding:10px 12px;border-radius:8px}
+body #view-candidates .tn-tip .tn-t{display:block;font-weight:700}
+body #view-candidates .tn-tip .tn-wait{display:flex;align-items:center;gap:6px;margin-top:6px;font-weight:600}
+body #view-candidates .tn-tip .tn-dot{width:8px;height:8px;border-radius:50%;background:#E8970C;flex-shrink:0}
+body #view-candidates .tn-tip .mx-ptck{font-size:12px;line-height:18px;margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,.18);color:rgba(255,255,255,.85)}
+body #view-candidates .tn-tip .mx-ptck input{width:14px;height:14px}
+</style>
 </body></html>
