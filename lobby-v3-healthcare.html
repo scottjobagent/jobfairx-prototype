@@ -1407,6 +1407,17 @@ tr.src-flash td { animation:srcFlash 2.8s ease-out; }
 <script id="lobby-live-video-card-js">(function(){ var m = (location.search.match(/[?&]method=([a-z]+)/) || [])[1];
   try { if (!m) m = sessionStorage.getItem('jfxMethod'); } catch (e) {}
   if (!m || m === 'video') document.documentElement.classList.add('ll-video-lobby'); })();</script>
+
+<style id="ntx-files-css">
+/* the Download menu in the notes window: the live app's three choices (Verizon demo, November 20, 2026; healthcare November 30, 2026) */
+.ntx-dlw{position:relative;display:inline-flex}
+.ntx-btn .ntx-chev{width:14px;height:14px}
+.ntx-btn:disabled{opacity:.6;cursor:default}
+.ntx-dlm{display:block;position:absolute;right:0;top:calc(100% + 6px);z-index:3;min-width:250px;padding:4px 0;background:#fff;border:1px solid #e8e6e3;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.ntx-dlm[hidden]{display:none}
+.ntx-dlm button{display:flex;align-items:center;width:100%;padding:12px 16px;border:0;background:transparent;text-align:left;font:500 14px/1.3 inherit;font-family:inherit;color:#2d2d2d;cursor:pointer;white-space:nowrap}
+.ntx-dlm button:hover{background:#f6f5f3}
+</style>
 </head>
 <body>
 
@@ -9386,7 +9397,12 @@ body.ntx-open .jfx-toast{z-index:10060}
     save: function(){ var b=document.getElementById('ntxBody'); if(b){ S[CUR].html=b.innerHTML; b.removeAttribute('contenteditable'); }
       S[CUR].edited=[ME,'Just now']; EDIT=false; draw();
       say('Your changes to the AI notes for '+esc(S[CUR].n)+' were saved.'); },
-    dl: function(){ say('AI notes downloaded.'); }
+    /* Download is a menu with the live app's three choices; each one saves a real file (Scott, November 20, 2026 on the
+       Verizon demo; healthcare November 30, 2026). The files are made by NTXF (the script right after this one). */
+    dlMenu: function(show){ var m=document.getElementById('ntxDlMenu'), b=document.getElementById('ntxDlBtn'); if(!m) return;
+      m.hidden = (show===undefined) ? !m.hidden : !show; if(b) b.setAttribute('aria-expanded', m.hidden?'false':'true'); },
+    download: function(kind){ var s=S[CUR]; if(!s || !window.NTXF) return; NTX.dlMenu(false);
+      NTXF.get(kind, { name:s.n, when:s.when, edited:s.edited, ai:s.ai, html:s.html||'', c:s.c }, document.getElementById('ntxDlBtn')); }
   };
   function redraw(){ try{ if(window.LXN) LXN.sync(); }catch(e){} }
   /* the page's own green message (top right), shown above the notes window */
@@ -9401,7 +9417,7 @@ body.ntx-open .jfx-toast{z-index:10060}
   function acts(){
     var a=document.getElementById('ntxAiActs'); if(!a) return;
     a.innerHTML = EDIT ? '<button class="ntx-btn" onclick="NTX.cancel()">Cancel</button><button class="ntx-btn p" onclick="NTX.save()">Save changes</button>'
-      : '<button class="ntx-btn" onclick="NTX.edit()">'+PEN+'Edit</button><button class="ntx-btn" onclick="NTX.dl()">'+DL+'Download</button>';
+      : '<button class="ntx-btn" onclick="NTX.edit()">'+PEN+'Edit</button><span class="ntx-dlw"><button class="ntx-btn" id="ntxDlBtn" aria-haspopup="true" aria-expanded="false" onclick="event.stopPropagation();NTX.dlMenu()">'+DL+'Download<svg class="ntx-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><span class="ntx-dlm" id="ntxDlMenu" hidden><button type="button" onclick="event.stopPropagation();NTX.download(\'notes\')">Notes and transcript (PDF)</button><button type="button" onclick="event.stopPropagation();NTX.download(\'resume\')">Resume (PDF)</button><button type="button" onclick="event.stopPropagation();NTX.download(\'zip\')">Resume and notes (ZIP)</button></span></span>';
   }
   function teamHtml(s){
     var first = String(s.n).split(' ')[0];
@@ -9458,6 +9474,173 @@ body.ntx-open .jfx-toast{z-index:10060}
   redraw();
 })();
 </script>
+<script id="ntx-files-js">
+/* Real files behind Download (Scott, November 20, 2026 on the Verizon demo: the live app's three choices, Notes and
+   transcript (PDF), Resume (PDF), Resume and notes (ZIP); healthcare November 30, 2026). The PDFs follow the live
+   app's layout and are made in the browser (jsPDF; JSZip for the ZIP), loaded only when a download is chosen. */
+(function(){
+  var LIB = { pdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', zip: 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js' };
+  function load(src){ return new Promise(function(res, rej){ var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+  function need(zip){
+    var w = [];
+    if (!(window.jspdf && window.jspdf.jsPDF)) w.push(load(LIB.pdf));
+    if (zip && !window.JSZip) w.push(load(LIB.zip));
+    return Promise.all(w);
+  }
+  function writer(doc){
+    var M = 15, W = doc.internal.pageSize.getWidth() - M * 2, H = doc.internal.pageSize.getHeight() - M, y = 20;
+    return function(text, size, bold, after, indent){
+      doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size);
+      var lh = doc.getLineHeight() / doc.internal.scaleFactor, x = M + (indent || 0);
+      doc.splitTextToSize(String(text), W - (indent || 0)).forEach(function(line){ if (y + lh > H) { doc.addPage(); y = 20; } doc.text(line, x, y); y += lh; });
+      y += after || 0;
+    };
+  }
+  function fbWord(o){ return { yes: 'Yes', maybe: 'Maybe', no: 'No' }[String(o || '').toLowerCase()] || 'Not set'; }
+  function slug(n){ return String(n || '').toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-+|-+$/g, '') || 'candidate'; }
+  function txt(el){ return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }
+
+  /* what was said, for the transcript: the interviewer's questions and the person's answers (sample words that
+     say the same things as the sample AI notes) */
+  var TALK = {
+    "Marcus Thompson": [
+      ["Can you tell me a little about yourself?", "I’ve been a registered nurse at Parkland since 2021, on a medical-surgical floor. I train our new graduate nurses and fill in as charge nurse. I’m BLS and ACLS certified."],
+      ["Why are you interested in this role?", "I’d like a hospital closer to home in Grand Prairie, and a steadier schedule."],
+      ["Tell me about a time you handled an upset patient or family.", "A family was upset about a late discharge. I explained each step and checked back with them every hour until the patient went home."],
+      ["What shifts can you work?", "Three 12-hour night shifts a week. I’m open to some weekends."],
+      ["What questions do you have for me?", "How many patients does each nurse have on the unit? And is there a sign-on bonus?"]],
+    "David Kim": [
+      ["Can you tell me a little about yourself?", "I’ve been a medical assistant at Baylor Scott & White Clinic since 2022. I room patients, take vitals and update charts. I’m a Certified Clinical Medical Assistant."],
+      ["Why are you interested in this role?", "My clinic cut my hours to 30 a week, and I want full time."],
+      ["How do you handle a busy clinic day?", "I prep charts the night before and keep a list of patients who are waiting on results."],
+      ["What shifts can you work?", "Weekdays. I’m not available on Saturdays."],
+      ["What questions do you have for me?", "Does the role include drawing blood, and is training provided?"]],
+    "Priya Sharma": [
+      ["Can you tell me a little about yourself?", "I’ve been a physical therapist at Select Physical Therapy since 2020, mostly with patients recovering from surgery."],
+      ["Why are you interested in this role?", "I’d like to work in a hospital setting with a larger team."],
+      ["What shifts can you work?", "Weekdays. I can cover one weekend a month."],
+      ["What questions do you have for me?", "What support is there for continuing education?"]]
+  };
+
+  /* the AI notes as they read in the window: the edited words when someone has edited them */
+  function sections(n){
+    if (n.html) {
+      var d = document.createElement('div'), out = [], cur = null;
+      d.innerHTML = n.html;
+      [].forEach.call(d.children.length ? d.children : [d], function(el){
+        var tag = el.tagName;
+        if (/^H[1-6]$/.test(tag)) { cur = { h: txt(el), b: [] }; out.push(cur); return; }
+        if (!cur) { cur = { h: '', b: [] }; out.push(cur); }
+        if (tag === 'UL' || tag === 'OL') [].forEach.call(el.querySelectorAll('li'), function(li){ var t = txt(li); if (t) cur.b.push(t); });
+        else { var t = txt(el); if (t) cur.b.push(t); }
+      });
+      if (out.length) return out;
+    }
+    return (n.ai || []).map(function(q){ return { h: q[0], b: q[1] }; });
+  }
+  function notesPdf(n, p){
+    var doc = new window.jspdf.jsPDF('p', 'mm', 'letter'), put = writer(doc), first = String(n.name).split(' ')[0];
+    put(n.name, 20, true, 3);
+    put('Desired job: ' + (p.job || ''), 11); put('Desired location: ' + (p.loc || ''), 11); put('Interview time: ' + (n.when || ''), 11);
+    put('Interviewers: ' + (p.who || ''), 11); put('Feedback: ' + fbWord(p.rate), 11, false, 6);
+    put('AI notes', 14, true, 1); put('AI can make mistakes.', 9, false, n.edited ? 0.5 : 2);
+    if (n.edited) put('Edited by ' + n.edited[0] + ' · ' + n.edited[1], 9, false, 2);
+    sections(n).forEach(function(s){ if (s.h) put(s.h, 11, true, 1); s.b.forEach(function(b){ put('•  ' + b, 11, false, 0.5, 3); }); put(' ', 4); });
+    var talk = TALK[n.name] || (n.ai || []).map(function(q){ return [q[0], q[1].join(' ')]; });
+    put('Transcript', 14, true, 2);
+    put('Interview on ' + (n.when || ''), 11, true, 1);
+    talk.forEach(function(x){ put((p.who || 'Interviewer') + ': ' + x[0], 10, false, 1); put(first + ': ' + x[1], 10, false, 3); });
+    return doc;
+  }
+  function resumePdf(p){
+    var doc = new window.jspdf.jsPDF('p', 'mm', 'letter'), put = writer(doc);
+    put(p.name, 20, true, 2);
+    put([p.loc, p.email, p.phone].filter(Boolean).join('  |  '), 10, false, 6);
+    if (p.summary) { put('Professional Summary', 14, true, 2); put(p.summary, 11, false, 5); }
+    put('Experience', 14, true, 2);
+    (p.jobs || []).forEach(function(j){
+      put(j.title + ', ' + j.company + ' (' + j.dates + ')', 11, true, 1);
+      (j.bullets || []).forEach(function(b){ put('•  ' + b, 11, false, 0.5, 3); });
+      put(' ', 4);
+    });
+    if (p.edu && p.edu.length) { put('Education', 14, true, 2); p.edu.forEach(function(e){ put(e.degree + ', ' + e.school + ' (' + e.dates + ')', 11, false, 2); }); put(' ', 4); }
+    if (p.skills && p.skills.length) { put('Skills', 14, true, 2); put(p.skills.join('  ·  '), 11); }
+    return doc;
+  }
+  function save(blob, name){
+    if (typeof NTXF._save === 'function') return NTXF._save(blob, name);
+    var u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(u); a.remove(); }, 1000);
+  }
+  /* the page's own message, top right: green when the file is saved */
+  function say(ok, msg){
+    if (typeof window.showToast === 'function') window.showToast(ok ? 'success' : 'error', msg);
+    else if (typeof window.fbToast === 'function') window.fbToast(msg);
+  }
+  function busy(btn, on){ if (btn) btn.disabled = !!on; }
+  var NTXF = window.NTXF = {
+    /* each page says where it keeps a person's job, interviewer, feedback and resume (the scripts after this one) */
+    person: function(c){ return {}; },
+    get: function(kind, n, btn){
+      var p = NTXF.person(n.c || {}) || {}, base = slug(n.name);
+      p.name = n.name;
+      busy(btn, true);
+      return need(kind === 'zip').then(function(){
+        if (kind === 'notes') { save(notesPdf(n, p).output('blob'), base + '-notes.pdf'); return 'Notes and transcript downloaded.'; }
+        if (kind === 'resume') { save(resumePdf(p).output('blob'), base + '-resume.pdf'); return 'Resume downloaded.'; }
+        var z = new window.JSZip();
+        z.file(base + '-resume.pdf', resumePdf(p).output('arraybuffer'));
+        z.file(base + '-notes.pdf', notesPdf(n, p).output('arraybuffer'));
+        return z.generateAsync({ type: 'blob' }).then(function(b){ save(b, base + '-resume-and-notes.zip'); return 'Resume and notes downloaded.'; });
+      }).then(function(msg){ say(true, msg); }, function(){ say(false, 'Couldn’t download. Please try again.'); })
+        .then(function(){ busy(btn, false); });
+    },
+    /* a person's resume alone (the candidate's page) */
+    resume: function(c){
+      var p = NTXF.person(c || {}) || {}; p.name = (c && c.n) || 'Candidate';
+      return need(false).then(function(){ save(resumePdf(p).output('blob'), slug(p.name) + '-resume.pdf'); say(true, 'Resume downloaded.'); },
+                              function(){ say(false, 'Couldn’t download. Please try again.'); });
+    },
+    slug: slug, _save: null
+  };
+  /* a click anywhere else closes the menu; Escape closes the menu first, then the window as before */
+  document.addEventListener('click', function(){ if (window.NTX && NTX.dlMenu) NTX.dlMenu(false); });
+  document.addEventListener('keydown', function(e){
+    var m = document.getElementById('ntxDlMenu');
+    if (e.key === 'Escape' && m && !m.hidden) { NTX.dlMenu(false); e.stopImmediatePropagation(); }
+  }, true);
+})();
+</script>
+
+<script id="ntx-files-lobby">
+/* where the lobby keeps a person's facts: the person's line in the lobby (job, location, interviewer, feedback) and
+   the resume the lobby's View resume shows (its saved resume, or the lobby's stand-in when it has none) */
+(function(){
+  if (!window.NTXF) return;
+  function txt(el){ return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }
+  function rowOf(name){
+    var out = null;
+    [].forEach.call(document.querySelectorAll('tr'), function(tr){
+      if (out || !tr.querySelector('.notes-link') || typeof getRowName !== 'function') return;
+      if (getRowName(tr) === name) out = tr;
+    });
+    return out;
+  }
+  NTXF.person = function(c){
+    var name = c.n || '', tr = rowOf(name);
+    var job = tr && typeof getRowJob === 'function' ? getRowJob(tr) : '', loc = tr && typeof getRowLocation === 'function' ? getRowLocation(tr) : '';
+    var fb = tr ? tr.querySelector('.fbp') : null, by = tr ? tr.querySelector('.lx-ivr') : null;
+    var d = (typeof resumeData !== 'undefined' && resumeData[name]) || null;
+    var edu = d ? (Array.isArray(d.education) ? d.education : (d.education ? [d.education] : [])) : [{ degree: 'Bachelor\'s Degree', school: 'University', dates: '2018 - 2022' }];
+    return { job: job, loc: loc, who: txt(by), rate: fb ? (fb.getAttribute('data-v') || '') : '',
+      email: d ? d.email : 'candidate@email.com', phone: d ? d.phone : '(555) 555-0000', summary: '',
+      jobs: d ? d.jobs : [{ title: job || 'Position', company: 'Company Name', dates: '2022 - Present',
+        bullets: ['Performed duties related to ' + (job || 'this') + ' role', 'Collaborated with cross-functional teams', 'Contributed to key projects and initiatives'] }],
+      edu: edu, skills: d && d.skills ? d.skills : [] };
+  };
+})();
+</script>
+
 
 <script id="lx-lobby-js">
 /* One layout for an interview line in the lobby (Scott, November 25, 2026: the layout audit, the before-and-after pictures,
