@@ -1628,8 +1628,9 @@ function slotUndoApply() {
 // capacity and no bookings; complete means the seeded event.
 function slotApplySetup(interviewOk) {
   if (typeof slotSetStep === 'function') slotSetStep(30, true);   /* the seeded events run 30-minute slots */
+  window.PL_BOOKED30 = interviewOk ? [0, 2, 3, 1, 0, 0, 0, 0] : null;   /* the booked interviews, by 30-minute start time */
   if (interviewOk) {
-    SLOT_BOOKED = [0, 2, 3, 1, 0, 0, 0, 0];
+    SLOT_BOOKED = window.PL_BOOKED30.slice();
     SLOT_VALS   = [3, 4, 4, 4, 3, 3, 0, 0];
   } else {
     SLOT_BOOKED = [0, 0, 0, 0, 0, 0, 0, 0];
@@ -3395,14 +3396,22 @@ function togglePaySelect(id) {
 document.addEventListener('click', function (e) {
   if (!e.target.closest('.pay-custom-select')) document.querySelectorAll('.pay-custom-select').forEach(function (x) { x.classList.remove('open'); });
 });
-/* 15 or 30 minutes. Before publishing nothing is booked, so the table simply starts again at the new length. */
+/* 15 or 30 minutes. The length can change after the jobs are published (the live app, November 2026), so the
+   interviews already booked stay, each at its start time, and choosing the length already chosen changes nothing
+   (Scott, November 20, 2026, "Yes, fix it" on the Verizon demo; healthcare November 30, 2026). */
 function slotSetStep(step, quiet) {
+  if (step === SLOT_STEP && !quiet) return;   /* the length already chosen: nothing changes */
   SLOT_STEP = step;
   SLOT_TIMES = [];
   for (var t = SLOT_START; t < SLOT_END; t += SLOT_STEP) SLOT_TIMES.push(t);
   var el = document.getElementById('slotBulkVal'), bulk = el ? (parseInt(el.value, 10) || 0) : 0;
-  SLOT_VALS = SLOT_TIMES.map(function () { return bulk; });
-  SLOT_BOOKED = SLOT_TIMES.map(function () { return 0; });
+  var held = window.PL_BOOKED30;   /* booked interviews stay, each at its start time */
+  SLOT_BOOKED = SLOT_TIMES.map(function (t) {
+    var n = 0;
+    if (held) held.forEach(function (b, h) { var s = SLOT_START + 30 * h; if (s >= t && s < t + SLOT_STEP) n += b; });
+    return n;
+  });
+  SLOT_VALS = SLOT_TIMES.map(function (_, i) { return Math.max(bulk, SLOT_BOOKED[i]); });
   var lab = document.getElementById('slotDurLabel'); if (lab) lab.textContent = step + ' minutes';
   document.querySelectorAll('#slotDurSelect .pay-custom-option').forEach(function (o) {
     var on = o.getAttribute('data-value') === String(step);
