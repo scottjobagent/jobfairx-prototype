@@ -1672,6 +1672,55 @@ body #view-candidates .cd-phpop .cd-phcopy{margin-top:10px;border:0;background:n
 /* Scott, November 20, 2026 (Verizon demo): no Test your audio and video link on the Events list */
 #avTestLink{display:none!important}
 </style>
+
+<style id="analytics-live-css">
+#anxChart{position:relative}
+/* Scott, November 19, 2026: the date box asks only for a start date and an end date */
+#anxPop > .fl,#anxPreset,#anxPop .anx-hint,#anxPop .anx-my,#anxCalWrap{display:none!important}
+#anxPop .anx-two{margin-bottom:16px}
+.anx-tip{position:absolute;z-index:5;pointer-events:none;background:#fff;border:1px solid #e4e2e0;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:10px 12px;font-size:13px;line-height:1.55;color:#2d2d2d;min-width:230px;white-space:nowrap}
+.anx-tip[hidden]{display:none}
+.anx-tip .t{font-weight:700;margin-bottom:4px}
+.anx-tip .r{display:flex;align-items:center;gap:8px}
+.anx-tip .r i{display:inline-block;width:12px;height:3px;border-radius:2px;flex:0 0 12px}
+.anx-tip .r b{margin-left:auto;padding-left:18px;font-weight:700}
+/* Scott, November 20, 2026 (Option 1): an Events box beside Date range; tick whole cities or single events.
+   The old one-event menu over the Events table is hidden. */
+#anxEvSel{display:none!important}
+.anev-evwrap{margin-right:12px}
+.anev-evbtn{min-width:250px}
+.anev-evbtn .val{max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.anx-pop.anev-pop{padding:0;width:400px}
+.anev-pop[hidden]{display:none}
+.anev-search{display:flex;align-items:center;gap:8px;height:40px;border:1px solid #767676;border-radius:8px;padding:0 10px;margin:16px 16px 0}
+.anev-search svg{flex:none}
+.anev-search:focus-within{border-color:#0044B3;box-shadow:0 0 0 1px #0044B3}
+.anx-pop .anev-search input{border:0;height:36px;padding:0;width:100%;outline:none;font-size:14px;background:transparent}
+.anev-meta{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 16px 8px;font-size:13px;color:#595959}
+.anev-link{background:none;border:0;padding:0;margin-left:16px;font:inherit;font-size:13px;font-weight:700;color:#0044B3;cursor:pointer}
+.anev-list{max-height:336px;overflow:auto;border-top:1px solid #EBEBEB;border-bottom:1px solid #EBEBEB}
+.anev-row{display:flex;align-items:center;gap:12px;padding:9px 16px;font-size:14px;line-height:20px;color:#2d2d2d;box-sizing:border-box}
+.anev-cityrow{padding:0 16px}
+.anev-cityrow:hover,.anev-evrow:hover{background:#F7F7F5}
+.anev-cx{display:flex;align-items:center;gap:12px;flex:1;min-width:0;background:none;border:0;padding:9px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.anev-cname{font-weight:700}
+.anev-cn{color:#595959;margin-left:auto}
+.anev-chev{flex:none;transition:transform .15s}
+.anev-city.open .anev-chev{transform:rotate(180deg)}
+.anev-evs{display:none}
+.anev-city.open .anev-evs{display:block}
+.anev-evrow{width:100%;background:none;border:0;font:inherit;text-align:left;cursor:pointer;padding-left:46px}
+.anev-cb{flex:none;width:18px;height:18px;padding:0;border:1.5px solid #767676;border-radius:4px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;background:#fff;cursor:pointer}
+.anev-cb.on,.anev-cb.part{background:#0044B3;border-color:#0044B3}
+.anev-cb.on::after{content:"";width:9px;height:4px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:translateY(-1px) rotate(-45deg)}
+.anev-cb.part::after{content:"";width:8px;height:2px;background:#fff}
+.anev-none{padding:16px;font-size:14px;color:#595959}
+.anx-popfoot.anev-foot{align-items:center;margin:0;padding:12px 16px}
+.anev-count{margin-right:auto;font-size:14px;color:#2d2d2d}
+.anev-foot .anx-bapply:disabled{background:#B7B7B7;cursor:default}
+/* no Event day / Day / Week / Month buttons: the dates set the grouping */
+#anxGran{display:none!important}
+</style>
 </head>
 <body>
 
@@ -6413,27 +6462,28 @@ table.anx-cal button.end{background:#2d2d2d;color:#fff;border-radius:6px}
 .anx-dev code{background:#fff3cd;border-radius:4px;padding:1px 5px;font-size:13px}
 #view-analytics .an-card h3{margin:0}
 </style>
-<template id="anxViewTpl"><div class="view" id="view-analytics"><div class="rn-head" id="rnHead"><div class="l"><div class="rn-h1row"><div style="display:flex;align-items:center;gap:16px;"><h1>Interviews</h1><span class="pgt"><span class="pgt-g"><span class="pgt-sw"><button type="button" class="pgt-btn on" id="anxTgD" onclick="ANLX.mode(0)">Data</button><button type="button" class="pgt-btn" id="anxTgE" onclick="ANLX.mode(1)">Empty</button><button type="button" class="pgt-btn" id="anxTgN" onclick="ANLX.mode(2)">Dev note</button></span></span></span></div></div><p class="rn-sub">See how your interviews and hiring events are performing</p></div><div class="r"><div class="anx-r"><div class="anx-drwrap"><button type="button" class="anx-drbtn" id="anxDrBtn"><span><span class="lab">Date range</span><span class="val" id="anxDrVal">04/01/2026 &ndash; 05/20/2026</span></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2d2d2d" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg></button><div class="anx-pop" id="anxPop" hidden><div class="fl">Set date range to</div><select id="anxPreset"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="mtd">Month to date</option><option value="ytd">This year</option><option value="all" selected>All time</option><option value="custom">Custom</option></select><div class="anx-hint">Use format MM/DD/YYYY</div><div class="anx-two"><div><div class="fl">Start date</div><input id="anxInA" value="04/01/2026"></div><div class="to">to</div><div><div class="fl">End date</div><input id="anxInB" value="05/20/2026"></div></div><div class="anx-my"><div><div class="fl">Month</div><select id="anxCalM"></select></div><div><div class="fl">Year</div><select id="anxCalY"><option>2025</option><option selected>2026</option></select></div></div><div id="anxCalWrap"></div><div class="anx-popfoot"><button type="button" class="anx-bcancel" id="anxBCancel">Cancel</button><button type="button" class="anx-bapply" id="anxBApply">Apply</button></div></div></div></div></div></div><div class="an-page"><div class="anx-dev" id="anxDev" hidden><h4>Developer note</h4><b>Date range is page-level.</b> It scopes the four cards, the chart and the Events table together. Granularity is chart-level and changes no card. An event appears in the table when its event date falls inside the range; day-level series are clipped to the range.<br><br><b>Future dates are disabled.</b> Analytics is retrospective &mdash; upcoming events belong on the Events page.<br><br><b>Open question:</b> how far back do we retain analytics? Indeed states 25 months in their picker. We need a number, printed in the popover the same way.<br><br><b>We do not track hires.</b> The outcome measure is the recruiter's own rating &mdash; Yes / Maybe / No &mdash; recorded after the interview. Every completed interview carries exactly one rating, so <code>yes + maybe + no = completed</code> in every scope.<br><br>Both metrics render identically: 2.5px line, 3.5px joint dots, shared axis. Metric A is <code>#0044b3</code> (the same blue as every button in the app), metric B is <code>#b8730f</code>. No bars &mdash; weight never encodes meaning, only colour does.<br><br>The y-axis is derived from the data, never fixed. Step size is the smallest of <code>1, 2, 3, 4, 5, 10, 15, 20, 25, 50</code> that keeps the axis to about four gridlines; the top is the peak of both series rounded up to that step. <b>Never fractional</b> &mdash; Indeed's own chart draws 0.25 / 0.5 / 0.75 on low-volume days, which is meaningless for whole interviews. With no data the axis falls back to 0&ndash;4 with no lines.<br><br><b>Event day</b> buckets by half hour across 11:00 AM &ndash; 3:00 PM and includes only interviews still held on the event date. On a single event it is that event's day; on All events the events stack on a shared 11:00&ndash;3:00 axis, so the shape is the typical event day. <b>Day / Week / Month</b> bucket by calendar date and include every interview, rescheduled ones included, on the date it was actually held.</div><div class="an-kpis" id="anxKpis"></div><div class="an-card full"><div class="anx-crow"><div><h3>Interviews over time</h3><div class="sub" id="anxChartSub" style="margin:2px 0 0"></div></div><div class="anx-gran" id="anxGran"><button type="button" data-g="eventday">Event day</button><button type="button" data-g="day">Day</button><button type="button" data-g="week" class="on">Week</button><button type="button" data-g="month">Month</button></div></div><div class="anx-metricrow" style="margin-top:14px"><span class="anx-mpick"><span class="sw" style="background:#0044b3"></span><select id="anxMA"></select></span><span class="anx-vs">vs.</span><span class="anx-mpick"><span class="sw" style="background:#b8730f"></span><select id="anxMB"></select></span></div><div id="anxChart"></div><div class="anx-legend" id="anxLegend"></div><div class="anx-foot" id="anxFoot"></div></div><div class="an-card full"><div class="anx-crow"><div class="anx-tf"><h3>Events</h3><select class="anx-ssel" id="anxEvSel"></select></div></div><div style="overflow-x:auto;margin-top:12px"><table class="an-tbl" id="anxTable"></table></div><div class="anx-foot">Rescheduled counts interviews that moved off the event day. They are inside Scheduled, not added to it &mdash; so Scheduled still equals Completed plus Missed.</div></div></div></div></template>
+<template id="anxViewTpl"><div class="view" id="view-analytics"><div class="rn-head" id="rnHead"><div class="l"><div class="rn-h1row"><div style="display:flex;align-items:center;gap:16px;"><h1>Interviews</h1><span class="pgt"><span class="pgt-g"><span class="pgt-sw"><button type="button" class="pgt-btn on" id="anxTgD" onclick="ANLX.mode(0)">Data</button><button type="button" class="pgt-btn" id="anxTgE" onclick="ANLX.mode(1)">Empty</button><button type="button" class="pgt-btn" id="anxTgN" onclick="ANLX.mode(2)">Dev note</button></span></span></span></div></div><p class="rn-sub">See how your interviews and hiring events are performing</p></div><div class="r"><div class="anx-r"><div class="anx-drwrap anev-evwrap"><button type="button" class="anx-drbtn anev-evbtn" id="anevEvBtn" aria-haspopup="true" aria-expanded="false"><span><span class="lab">Events</span><span class="val" id="anevEvVal">All events</span></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2d2d2d" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg></button><div class="anx-pop anev-pop" id="anevEvPop" hidden><div class="anev-search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#595959" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg><input id="anevEvQ" type="search" placeholder="Search a city, state or date" aria-label="Search a city, state or date" autocomplete="off"></div><div class="anev-meta"><span id="anevEvMeta"></span><span><button type="button" class="anev-link" id="anevEvAll">Select all</button><button type="button" class="anev-link" id="anevEvNone">Clear</button></span></div><div class="anev-list" id="anevEvList"></div><div class="anx-popfoot anev-foot"><span class="anev-count" id="anevEvCount"></span><button type="button" class="anx-bcancel" id="anevEvCancel">Cancel</button><button type="button" class="anx-bapply" id="anevEvApply">Apply</button></div></div></div><div class="anx-drwrap"><button type="button" class="anx-drbtn" id="anxDrBtn"><span><span class="lab">Date range</span><span class="val" id="anxDrVal">March 1 &ndash; May 20, 2026</span></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2d2d2d" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg></button><div class="anx-pop" id="anxPop" hidden><div class="fl">Set date range to</div><select id="anxPreset"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="mtd">Month to date</option><option value="ytd">This year</option><option value="all" selected>All time</option><option value="custom">Custom</option></select><div class="anx-hint">Use format MM/DD/YYYY</div><div class="anx-two"><div><div class="fl">Start date</div><input id="anxInA" type="date" min="2026-03-01" max="2026-05-20" value="2026-03-01" aria-label="Start date"></div><div class="to">to</div><div><div class="fl">End date</div><input id="anxInB" type="date" min="2026-03-01" max="2026-05-20" value="2026-05-20" aria-label="End date"></div></div><div class="anx-my"><div><div class="fl">Month</div><select id="anxCalM"></select></div><div><div class="fl">Year</div><select id="anxCalY"><option>2025</option><option selected>2026</option></select></div></div><div id="anxCalWrap"></div><div class="anx-popfoot"><button type="button" class="anx-bcancel" id="anxBCancel">Cancel</button><button type="button" class="anx-bapply" id="anxBApply">Apply</button></div></div></div></div></div></div><div class="an-page"><div class="anx-dev" id="anxDev" hidden><h4>Developer note</h4><b>Date range is page-level.</b> It scopes the four cards, the chart and the Events table together. Granularity is chart-level and changes no card. An event appears in the table when its event date falls inside the range; day-level series are clipped to the range.<br><br><b>Future dates are disabled.</b> Analytics is retrospective &mdash; upcoming events belong on the Events page.<br><br><b>Open question:</b> how far back do we retain analytics? Indeed states 25 months in their picker. We need a number, printed in the popover the same way.<br><br><b>We do not track hires.</b> The outcome measure is the recruiter's own rating &mdash; Yes / Maybe / No &mdash; recorded after the interview. Every completed interview carries exactly one rating, so <code>yes + maybe + no = completed</code> in every scope.<br><br>Both metrics render identically: 2.5px line, 3.5px joint dots, shared axis. Metric A is <code>#0044b3</code> (the same blue as every button in the app), metric B is <code>#b8730f</code>. No bars &mdash; weight never encodes meaning, only colour does.<br><br>The y-axis is derived from the data, never fixed. Step size is the smallest of <code>1, 2, 3, 4, 5, 10, 15, 20, 25, 50</code> that keeps the axis to about four gridlines; the top is the peak of both series rounded up to that step. <b>Never fractional</b> &mdash; Indeed's own chart draws 0.25 / 0.5 / 0.75 on low-volume days, which is meaningless for whole interviews. With no data the axis falls back to 0&ndash;4 with no lines.<br><br><b>Event day</b> buckets by half hour across 11:00 AM &ndash; 3:00 PM and includes only interviews still held on the event date. On a single event it is that event's day; on All events the events stack on a shared 11:00&ndash;3:00 axis, so the shape is the typical event day. <b>Day / Week / Month</b> bucket by calendar date and include every interview, rescheduled ones included, on the date it was actually held.</div><div class="an-kpis" id="anxKpis"></div><div class="an-card full"><div class="anx-crow"><div><h3>Interviews over time</h3><div class="sub" id="anxChartSub" style="margin:2px 0 0"></div></div><div class="anx-gran" id="anxGran"><button type="button" data-g="eventday">Event day</button><button type="button" data-g="day">Day</button><button type="button" data-g="week" class="on">Week</button><button type="button" data-g="month">Month</button></div></div><div class="anx-metricrow" style="margin-top:14px"><span class="anx-mpick"><span class="sw" style="background:#0044b3"></span><select id="anxMA"></select></span><span class="anx-vs">vs.</span><span class="anx-mpick"><span class="sw" style="background:#b8730f"></span><select id="anxMB"></select></span></div><div id="anxChart"></div><div class="anx-legend" id="anxLegend"></div><div class="anx-foot" id="anxFoot"></div></div><div class="an-card full"><div class="anx-crow"><div class="anx-tf"><h3>Events</h3><select class="anx-ssel" id="anxEvSel"></select></div></div><div style="overflow-x:auto;margin-top:12px"><table class="an-tbl" id="anxTable"></table></div><div class="anx-foot">Rescheduled counts interviews that moved off the event day. They are inside Scheduled, not added to it &mdash; so Scheduled still equals Completed plus Missed.</div></div></div></div></template>
 <script>
 var ANLX=(function(){
 var MODE=0;
-var MONTHS=[{name:"April",num:4,days:30,dow:3,base:0},{name:"May",num:5,days:31,dow:5,base:30},{name:"June",num:6,days:30,dow:1,base:61}];
-var LAST=49;
+var MONTHS=[{name:"March",num:3,days:31,dow:0,base:0},{name:"April",num:4,days:30,dow:3,base:31},{name:"May",num:5,days:31,dow:5,base:61}];
+var LAST=80;
 function ymd(i){for(var k=MONTHS.length-1;k>=0;k--){var d=i-MONTHS[k].base+1;if(d>=1&&d<=MONTHS[k].days)return{m:k,d:d};}return null;}
 function idxOf(m,d){return MONTHS[m].base+d-1;}
 function pad(n){return (n<10?"0":"")+n;}
-function shortLbl(i){var o=ymd(i);return o?MONTHS[o.m].name.slice(0,3)+" "+o.d:"";}
+function shortLbl(i){var o=ymd(i);return o?MONTHS[o.m].name+" "+o.d:"";}
+function weekLbl(a,b){var x=ymd(a),y=ymd(b);if(!x||!y)return "";if(a===b)return MONTHS[x.m].name+" "+x.d;return x.m===y.m?MONTHS[x.m].name+" "+x.d+"–"+y.d:MONTHS[x.m].name+" "+x.d+" – "+MONTHS[y.m].name+" "+y.d;}
 function usLbl(i){var o=ymd(i);return o?pad(MONTHS[o.m].num)+"/"+pad(o.d)+"/2026":"";}
 function parseUS(s){var m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(s).trim());if(!m)return null;var mo=+m[1],d=+m[2];for(var k=0;k<MONTHS.length;k++){if(MONTHS[k].num===mo&&d>=1&&d<=MONTHS[k].days){var i=idxOf(k,d);return (i>=0&&i<=LAST)?i:null;}}return null;}
 var METRICS=[{id:"scheduled",label:"Interviews scheduled"},{id:"completed",label:"Interviews completed"},{id:"missed",label:"Missed interviews"},{id:"yes",label:"Marked yes"},{id:"maybe",label:"Marked maybe"},{id:"no",label:"Marked no"},{id:"requests",label:"Interview requests"}];
 var EV=[
-{name:"Dallas Hiring Event",date:"Apr 22, 2026",offset:19,evIdx:21,resc:5,
+{name:"Dallas Hiring Event",city:"Dallas, TX",date:"April 22, 2026",offset:50,evIdx:52,resc:5,
  day:{scheduled:[0,0,36,2,1,0,0,2,0,0,0],completed:[0,0,25,2,1,0,0,1,0,0,0],missed:[0,0,11,0,0,0,0,1,0,0,0],yes:[0,0,8,1,0,0,0,0,0,0,0],maybe:[0,0,8,0,1,0,0,1,0,0,0],no:[0,0,9,1,0,0,0,0,0,0,0],requests:[9,14,21,6,4,2,1,1,0,0,0]},
  hour:{scheduled:[3,5,6,7,5,4,3,2,1],completed:[2,4,4,5,4,3,2,1,0],missed:[1,1,2,2,1,1,1,1,1],yes:[0,1,2,3,1,1,0,0,0],maybe:[1,1,2,2,1,1,0,0,0],no:[1,2,0,0,2,1,2,1,0],requests:[0,0,0,0,0,0,0,0,0]}},
-{name:"Chicago Healthcare Hiring Event",date:"May 6, 2026",offset:33,evIdx:35,resc:3,
+{name:"Chicago Healthcare Hiring Event",city:"Chicago, IL",date:"May 6, 2026",offset:64,evIdx:66,resc:3,
  day:{scheduled:[0,0,27,1,1,0,0,1,0,0,0],completed:[0,0,17,1,1,0,0,0,0,0,0],missed:[0,0,10,0,0,0,0,1,0,0,0],yes:[0,0,5,1,0,0,0,0,0,0,0],maybe:[0,0,6,0,1,0,0,0,0,0,0],no:[0,0,6,0,0,0,0,0,0,0,0],requests:[7,12,17,5,3,2,1,0,0,0,0]},
  hour:{scheduled:[2,4,5,5,4,3,2,1,1],completed:[1,3,3,4,3,2,1,0,0],missed:[1,1,2,1,1,1,1,1,1],yes:[0,1,1,2,1,0,0,0,0],maybe:[1,1,2,1,1,0,0,0,0],no:[0,1,0,1,1,2,1,0,0],requests:[0,0,0,0,0,0,0,0,0]}},
-{name:"Houston Healthcare Event",date:"Mar 18, 2026",offset:2,evIdx:4,resc:1,
+{name:"Houston Healthcare Event",city:"Houston, TX",date:"March 18, 2026",offset:15,evIdx:17,resc:1,
  day:{scheduled:[0,0,18,0,1,0,0,0,0,0,0],completed:[0,0,10,0,1,0,0,0,0,0,0],missed:[0,0,8,0,0,0,0,0,0,0,0],yes:[0,0,4,0,0,0,0,0,0,0,0],maybe:[0,0,4,0,0,0,0,0,0,0,0],no:[0,0,2,0,1,0,0,0,0,0,0],requests:[6,9,11,4,2,1,0,0,0,0,0]},
  hour:{scheduled:[1,2,3,4,3,2,2,1,0],completed:[1,1,2,2,2,1,1,0,0],missed:[0,1,1,2,1,1,1,1,0],yes:[0,0,1,1,1,0,0,0,0],maybe:[0,1,1,1,1,0,0,0,0],no:[1,0,0,0,0,1,1,0,0],requests:[0,0,0,0,0,0,0,0,0]}}];
 var HOURLBL=["11:00","11:30","12:00","12:30","1:00","1:30","2:00","2:30","3:00"];
@@ -6443,10 +6493,10 @@ function presetRange(p){
  if(p==="7")return [LAST-6,LAST];
  if(p==="30")return [LAST-29,LAST];
  if(p==="90")return [Math.max(0,LAST-89),LAST];
- if(p==="mtd")return [MONTHS[1].base,LAST];
+ if(p==="mtd"){var lm=ymd(LAST);return [MONTHS[lm.m].base,LAST];}
  return [0,LAST];}
 function scopeIdx(){var s=$("anxEvSel");if(!s)return -1;return s.value==="all"?-1:parseInt(s.value,10);}
-function eventsInScope(){if(MODE===1)return [];var s=scopeIdx();return (s<0?[0,1,2]:[s]).filter(function(i){return EV[i].evIdx>=ST.A&&EV[i].evIdx<=ST.B;});}
+function eventsInScope(){if(MODE===1)return [];var s=scopeIdx();return EV.map(function(_,i){return i;}).filter(function(i){return anevPicked(i);}).filter(function(i){return EV[i].evIdx>=ST.A&&EV[i].evIdx<=ST.B;});}
 function baseDay(id){var a=[],i;for(i=0;i<=LAST;i++)a.push(0);
  eventsInScope().forEach(function(k){EV[k].day[id].forEach(function(v,j){var p=EV[k].offset+j;if(p>=0&&p<=LAST)a[p]+=v;});});return a;}
 function tot(id,i){var s=0;EV[i].day[id].forEach(function(v,j){var k=EV[i].offset+j;if(k>=ST.A&&k<=ST.B)s+=v;});return s;}
@@ -6462,10 +6512,24 @@ function labels(gran){
  if(gran==="eventday")return HOURLBL;
  var o=[],i;
  if(gran==="day"){for(i=ST.A;i<=ST.B;i++)o.push(shortLbl(i));return o;}
- if(gran==="week"){for(i=ST.A;i<=ST.B;i+=7)o.push(shortLbl(i)+" – "+shortLbl(Math.min(i+6,ST.B)));return o;}
- MONTHS.forEach(function(x){var a=Math.max(x.base,ST.A),b=Math.min(x.base+x.days-1,ST.B);if(a<=b)o.push(x.name.slice(0,3)+" 2026");});
+ if(gran==="week"){for(i=ST.A;i<=ST.B;i+=7)o.push(weekLbl(i,Math.min(i+6,ST.B)));return o;}
+ MONTHS.forEach(function(x){var a=Math.max(x.base,ST.A),b=Math.min(x.base+x.days-1,ST.B);if(a<=b)o.push(x.name+" 2026");});
  return o.length?o:["—"];}
-var NICE=[1,2,3,4,5,10,15,20,25,50,100];
+function fmt(n){return Number(n||0).toLocaleString("en-US");}
+var DOWN=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+function longDay(i){var o=ymd(i);return o?DOWN[(MONTHS[0].dow+i)%7]+", "+MONTHS[o.m].name+" "+o.d+", 2026":"";}
+var HOURTIP=["11:00 AM","11:30 AM","12:00 PM","12:30 PM","1:00 PM","1:30 PM","2:00 PM","2:30 PM","3:00 PM"];
+function tipLabels(gran){var o=[],i;
+ if(gran==="eventday")return HOURTIP.map(function(h){return h+" on event day";});
+ if(gran==="day"){for(i=ST.A;i<=ST.B;i++)o.push(longDay(i));return o;}
+ if(gran==="week"){for(i=ST.A;i<=ST.B;i+=7)o.push(weekLbl(i,Math.min(i+6,ST.B))+", 2026");return o;}
+ return labels(gran);}
+function axisLabels(gran){var o=[],i;
+ if(gran==="week"){for(i=ST.A;i<=ST.B;i+=7)o.push(shortLbl(i));return o;}
+ return labels(gran);}
+var NICE=[1,2,3,4,5,10,15,20,25,50,75,100,150,200,250,300,400,500,750,1000,1500,2000,2500,5000];
+function longRange(a,b){var x=ymd(a),y=ymd(b);if(!x||!y)return "";if(a===b)return MONTHS[x.m].name+" "+x.d+", 2026";return x.m===y.m?MONTHS[x.m].name+" "+x.d+" – "+y.d+", 2026":MONTHS[x.m].name+" "+x.d+" – "+MONTHS[y.m].name+" "+y.d+", 2026";}
+function autoGran(){var d=ST.B-ST.A+1;return d<=31?"day":(d<=92?"week":"month");}
 function scale(max){if(!max||max<0)return{top:4,step:1};var s=Math.ceil(max/4);for(var i=0;i<NICE.length;i++){if(NICE[i]>=s){s=NICE[i];break;}}return{top:Math.ceil(max/s)*s,step:s};}
 function poly(vals,top,color,left,slot,yBase,plot){
  var h="",pts=vals.map(function(d,i){return (left+slot*i+slot/2)+","+(yBase-(d/top)*plot);}).join(" ");
@@ -6479,8 +6543,8 @@ function emptyTable(){
  +'<div class="t">No interview data yet</div><div class="s">Analytics will show up here after your first hiring event.</div>'
  +'<button class="an-ctl pri" onclick="showView(\'events\')">Register for an event</button></div></td></tr></tbody>';}
 function render(){
- var granBtn=document.querySelector("#anxGran button.on");
- var gran=granBtn?granBtn.dataset.g:"week";
+ 
+ var gran=autoGran();
  var idA=$("anxMA").value,idB=$("anxMB").value;
  var A=series(idA,gran)||[0],B=series(idB,gran),L=labels(gran);
  if(!A.length)A=[0];
@@ -6491,19 +6555,51 @@ function render(){
  for(v=0;v<=top;v+=sc.step){y=yBase-(v/top)*plot;
   h+='<line x1="'+left+'" y1="'+y+'" x2="'+right+'" y2="'+y+'" stroke="#eceae8"/>';
   h+='<text x="'+(left-10)+'" y="'+(y+4)+'" text-anchor="end" font-size="11" fill="#767676">'+v+'</text>';}
- var slot=span/A.length,every=Math.ceil(A.length/13);
- h+=poly(A,top,"#0044b3",left,slot,yBase,plot);
- if(B&&B.length)h+=poly(B,top,"#b8730f",left,slot,yBase,plot);
- A.forEach(function(d,i){if(i%every===0&&L[i])h+='<text x="'+(left+slot*i+slot/2)+'" y="218" text-anchor="middle" font-size="11" fill="#767676">'+L[i]+'</text>';});
- $("anxChart").innerHTML=h+"</svg>";
+ var n=A.length,step=n>1?span/(n-1):0,slot=n>1?step:span,dense=n>31,rad=dense?2.2:3.5;
+ function X(i){return n>1?left+step*i:left+span/2;}
+ function pts(vals){return vals.map(function(d,i){return [X(i),yBase-(d/top)*plot];});}
+ var PA=pts(A),PB=(B&&B.length)?pts(B):null;
+ function draw(P,color){var s="";
+  if(P.length>1)s+='<polyline points="'+P.map(function(p){return p[0]+","+p[1];}).join(" ")+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+  P.forEach(function(p){s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+rad+'" fill="'+color+'"/>';});return s;}
+ h+=draw(PA,"#0044b3");if(PB)h+=draw(PB,"#b8730f");
+ var AX=axisLabels(gran),TL=tipLabels(gran),wmax=0;
+ AX.forEach(function(s){if(s)wmax=Math.max(wmax,String(s).length*6.4);});
+ var every=Math.max(1,Math.ceil(n/13),Math.ceil((wmax+14)/slot));
+ AX.forEach(function(s,i){if(i%every===0&&s)h+='<text x="'+X(i)+'" y="218" text-anchor="'+(n>1&&i===0?"start":(n>1&&i===n-1?"end":"middle"))+'" font-size="11" fill="#767676">'+s+'</text>';});
+ h+='<line id="anxGuide" x1="0" y1="'+yTop+'" x2="0" y2="'+yBase+'" stroke="#9aa0a6" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/>';
+ h+='<circle id="anxHA" r="5.5" fill="#0044b3" stroke="#fff" stroke-width="2" visibility="hidden"/>';
+ if(PB)h+='<circle id="anxHB" r="5.5" fill="#b8730f" stroke="#fff" stroke-width="2" visibility="hidden"/>';
+ h+='<rect x="'+left+'" y="0" width="'+span+'" height="232" fill="transparent"/>';
+ $("anxChart").innerHTML=h+'</svg><div class="anx-tip" id="anxTip" hidden></div>';
+ (function(){var box=$("anxChart"),svg=box.querySelector("svg"),tip=$("anxTip");
+  function at(cx){var r=svg.getBoundingClientRect();var x=(cx-r.left)*(W/r.width);return Math.max(0,Math.min(n-1,n>1?Math.round((x-left)/step):0));}
+  function show(i){var r=svg.getBoundingClientRect(),br=box.getBoundingClientRect(),k=r.width/W;
+   var g=$("anxGuide"),ha=$("anxHA"),hb=$("anxHB");
+   g.setAttribute("x1",PA[i][0]);g.setAttribute("x2",PA[i][0]);g.setAttribute("visibility","visible");
+   ha.setAttribute("cx",PA[i][0]);ha.setAttribute("cy",PA[i][1]);ha.setAttribute("visibility","visible");
+   if(hb&&PB){hb.setAttribute("cx",PB[i][0]);hb.setAttribute("cy",PB[i][1]);hb.setAttribute("visibility","visible");}
+   var html='<div class="t">'+TL[i]+'</div><div class="r"><i style="background:#0044b3"></i><span>'+lbl(idA)+'</span><b>'+fmt(A[i])+'</b></div>';
+   if(PB)html+='<div class="r"><i style="background:#b8730f"></i><span>'+lbl(idB)+'</span><b>'+fmt(B[i])+'</b></div>';
+   tip.innerHTML=html;tip.hidden=false;
+   var px=PA[i][0]*k+(r.left-br.left),py=Math.min(PA[i][1],PB?PB[i][1]:PA[i][1])*k+(r.top-br.top);
+   var tw=tip.offsetWidth,th=tip.offsetHeight,lx=px+16;
+   if(lx+tw>br.width)lx=px-16-tw;if(lx<0)lx=0;
+   tip.style.left=lx+"px";tip.style.top=Math.max(0,py-th/2)+"px";}
+  function hide(){tip.hidden=true;["anxGuide","anxHA","anxHB"].forEach(function(id){var e=$(id);if(e)e.setAttribute("visibility","hidden");});}
+  svg.addEventListener("mousemove",function(ev){show(at(ev.clientX));});
+  svg.addEventListener("mouseleave",hide);
+  svg.addEventListener("touchstart",function(ev){if(ev.touches&&ev.touches[0])show(at(ev.touches[0].clientX));},{passive:true});
+  box.anevShow=show;box.anevHide=hide;
+ })();
  function lbl(id){var m=METRICS.filter(function(x){return x.id===id;})[0];return m?m.label:"";}
  var leg='<span><i style="background:#0044b3"></i>'+lbl(idA)+"</span>";
  if(B&&B.length)leg+='<span><i style="background:#b8730f"></i>'+lbl(idB)+"</span>";
  $("anxLegend").innerHTML=leg;
  var s=scopeIdx(),inR=eventsInScope();
- var who=s<0?"All events":EV[s].name;
- var rng=usLbl(ST.A)+" – "+usLbl(ST.B);
- var subs={eventday:(s<0?"All events combined":who)+" · event day only · 11:00 AM – 3:00 PM",day:who+" · "+rng,week:who+" · by week · "+rng,month:who+" · by month · "+rng};
+ var who=anevWho();
+ var rng=longRange(ST.A,ST.B);
+ var subs={eventday:(s<0?"All events combined":who)+" · event day only · 11:00 AM – 3:00 PM",day:who+" · by day · "+rng,week:who+" · by week · "+rng,month:who+" · by month · "+rng};
  $("anxChartSub").textContent=subs[gran];
  var rescTotal=inR.reduce(function(a,i){return a+EV[i].resc;},0);
  $("anxFoot").textContent = MODE===1 ? "" : (!inR.length ? "No events fall inside this date range."
@@ -6511,7 +6607,7 @@ function render(){
     : "Includes rescheduled interviews shown on their actual interview date."));
  var sch=0,comp=0,mis=0,yes=0;
  inR.forEach(function(i){sch+=tot("scheduled",i);comp+=tot("completed",i);mis+=tot("missed",i);yes+=tot("yes",i);});
- $("anxKpis").innerHTML=kcard("Interviews scheduled",sch)+kcard("Attendance rate",sch?Math.round(comp/sch*100)+"%":"—")+kcard("Missed interviews",mis)+kcard("Marked yes",yes);
+ $("anxKpis").innerHTML=kcard("Interviews scheduled",fmt(sch))+kcard("Attendance rate",sch?Math.round(comp/sch*100)+"%":"—")+kcard("Missed interviews",fmt(mis))+kcard("Marked yes",fmt(yes));
  if(MODE===1){$("anxTable").innerHTML=emptyTable();}
  else if(!inR.length){
   $("anxTable").innerHTML='<thead><tr><th>Event</th><th>Date</th><th class="num">Requests</th><th class="num">Scheduled</th><th class="num">Rescheduled</th><th class="num">Completed</th><th class="num">Missed</th><th class="num">Marked yes</th></tr></thead><tbody><tr><td colspan="8"><div class="anx-none">No events in this date range. Try widening it.</div></td></tr></tbody>';}
@@ -6520,7 +6616,7 @@ function render(){
   inR.forEach(function(i){var e=EV[i];
    rows+='<tr><td><b>'+e.name+'</b></td><td>'+e.date+'</td><td class="num">'+tot("requests",i)+'</td><td class="num"><b>'+tot("scheduled",i)+'</b></td><td class="num" style="color:#0044b3">'+e.resc+'</td><td class="num">'+tot("completed",i)+'</td><td class="num">'+tot("missed",i)+'</td><td class="num"><b>'+tot("yes",i)+'</b></td></tr>';});
   $("anxTable").innerHTML='<thead><tr><th>Event</th><th>Date</th><th class="num">Requests</th><th class="num">Scheduled</th><th class="num">Rescheduled</th><th class="num">Completed</th><th class="num">Missed</th><th class="num">Marked yes</th></tr></thead><tbody>'+rows+'</tbody>';}
- $("anxDrVal").textContent=usLbl(ST.A)+" – "+usLbl(ST.B);
+ $("anxDrVal").textContent=longRange(ST.A,ST.B);
 }
 function renderCal(){
  var m=MONTHS[ST.calM],d,i2,dis,cls;
@@ -6541,7 +6637,9 @@ function renderCal(){
    if(ST.dA!==ST.dB||i<ST.dA){ST.dA=i;ST.dB=i;}else{ST.dB=i;}
    if(ST.dB<ST.dA){var t=ST.dA;ST.dA=ST.dB;ST.dB=t;}
    $("anxPreset").value="custom";syncInputs();renderCal();};});}
-function syncInputs(){$("anxInA").value=usLbl(ST.dA);$("anxInB").value=usLbl(ST.dB);}
+function isoLbl(i){var o=ymd(i);return o?"2026-"+pad(MONTHS[o.m].num)+"-"+pad(o.d):"";}
+function parseISO(s){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s));return (m&&m[1]==="2026")?parseUS(m[2]+"/"+m[3]+"/"+m[1]):null;}
+function syncInputs(){$("anxInA").value=isoLbl(ST.dA);$("anxInB").value=isoLbl(ST.dB);}
 function openPop(){ST.dA=ST.A;ST.dB=ST.B;var o=ymd(ST.dA);ST.calM=o?o.m:0;$("anxCalM").value=String(ST.calM);syncInputs();renderCal();$("anxPop").hidden=false;}
 function mode(m){MODE=m;
  var d=$("anxTgD"),e=$("anxTgE"),n=$("anxTgN");
@@ -6566,17 +6664,91 @@ function wire(){
  a.onchange=b.onchange=render;
  [].forEach.call(document.querySelectorAll("#anxGran button"),function(btn){
   btn.onclick=function(){[].forEach.call(document.querySelectorAll("#anxGran button"),function(x){x.classList.remove("on");});btn.classList.add("on");render();};});
- $("anxDrBtn").onclick=function(ev){ev.stopPropagation();var p=$("anxPop");if(p.hidden)openPop();else p.hidden=true;};
+ $("anxDrBtn").onclick=function(ev){ev.stopPropagation();anevEvClose();var p=$("anxPop");if(p.hidden)openPop();else p.hidden=true;};
  $("anxPop").onclick=function(ev){ev.stopPropagation();};
  document.addEventListener("click",function(){var p=$("anxPop");if(p)p.hidden=true;});
  $("anxPreset").onchange=function(){var v=this.value;if(v==="custom")return;var r=presetRange(v);ST.dA=r[0];ST.dB=r[1];var o=ymd(ST.dA);ST.calM=o?o.m:0;$("anxCalM").value=String(ST.calM);syncInputs();renderCal();};
- ["anxInA","anxInB"].forEach(function(id){$(id).onchange=function(){var i=parseUS(this.value);if(i===null){syncInputs();return;}
+ ["anxInA","anxInB"].forEach(function(id){$(id).onchange=function(){var i=parseISO(this.value);if(i===null){syncInputs();return;}
   if(id==="anxInA")ST.dA=i;else ST.dB=i;
-  if(ST.dB<ST.dA){var t=ST.dA;ST.dA=ST.dB;ST.dB=t;}
-  $("anxPreset").value="custom";syncInputs();renderCal();};});
+  $("anxPreset").value="custom";};});
  $("anxBCancel").onclick=function(){$("anxPop").hidden=true;};
- $("anxBApply").onclick=function(){ST.A=ST.dA;ST.B=ST.dB;$("anxPop").hidden=true;render();};
+ $("anxBApply").onclick=function(){if(ST.dB<ST.dA){var t=ST.dA;ST.dA=ST.dB;ST.dB=t;}ST.A=ST.dA;ST.B=ST.dB;$("anxPop").hidden=true;render();};
+ anevEvWire();
 }
+/* The Events box beside Date range (Scott, November 20, 2026, Option 1 on the Verizon demo; healthcare November 30, 2026).
+   Healthcare opens on All events (ANEVSEL null). */
+var ANEVSEL=null,ANEVD=null,ANEVOPEN={},ANEVQ="";
+var ANEVSTATE={AL:"Alabama",AZ:"Arizona",CA:"California",CO:"Colorado",DC:"District of Columbia",FL:"Florida",GA:"Georgia",IL:"Illinois",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",MO:"Missouri",NY:"New York",TN:"Tennessee",TX:"Texas",WA:"Washington"};
+var ANEVDAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+var ANEVCHEV='<svg class="anev-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2d2d2d" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg>';
+function anevEsc(s){return String(s).replace(/[&<>"]/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch];});}
+function anevCity(i){return EV[i].city;}
+function anevShort(c){return /, DC$/.test(c)?c:c.replace(/, [A-Z]{2}$/,"");}
+function anevDay(i){var d=new Date(2026,MONTHS[0].num-1,1+EV[i].evIdx);return ANEVDAYS[d.getDay()]+", "+EV[i].date;}
+function anevCityText(c){var st=(c.match(/, ([A-Z]{2})$/)||[])[1];return c+" "+(ANEVSTATE[st]||"");}
+function anevMatch(txt,q){return txt.toLowerCase().indexOf(q)>=0;}
+function anevInRange(){if(MODE===1)return [];var a=[];EV.forEach(function(e,i){if(e.evIdx>=ST.A&&e.evIdx<=ST.B)a.push(i);});return a;}
+function anevHas(S,i){return !S||!!(S.c[anevCity(i)]||S.e[i]);}
+function anevPicked(i){return anevHas(ANEVSEL,i);}
+function anevGroups(){var g={},order=[];anevInRange().forEach(function(i){var c=anevCity(i);if(!g[c]){g[c]=[];order.push(c);}g[c].push(i);});
+ order.sort();order.forEach(function(c){g[c].sort(function(a,b){return EV[a].evIdx-EV[b].evIdx;});});return {g:g,order:order};}
+function anevCopy(S){var o={c:{},e:{}};if(!S){EV.forEach(function(e,i){o.c[anevCity(i)]=true;});return o;}
+ Object.keys(S.c).forEach(function(k){o.c[k]=true;});Object.keys(S.e).forEach(function(k){o.e[k]=true;});return o;}
+function anevSetCity(D,c,on){delete D.c[c];EV.forEach(function(e,i){if(anevCity(i)===c)delete D.e[i];});if(on)D.c[c]=true;}
+function anevSetEvent(D,i,on,g){var c=anevCity(i),l=g[c]||[];
+ if(on){if(D.c[c])return;D.e[i]=true;if(l.length&&l.every(function(j){return D.e[j];}))anevSetCity(D,c,true);return;}
+ if(D.c[c]){delete D.c[c];l.forEach(function(j){if(j!==i)D.e[j]=true;});}else delete D.e[i];}
+function anevCount(D){return anevInRange().filter(function(i){return anevHas(D,i);}).length;}
+function anevCityState(D,c,g){var l=g[c]||[],n=l.filter(function(i){return anevHas(D,i);}).length;return n===0?"":(n===l.length?"on":"part");}
+function anevLabel(S){if(!S||MODE===1)return "All events";
+ var inr=anevInRange().filter(function(i){return anevHas(S,i);}),cs=[];
+ inr.forEach(function(i){var c=anevCity(i);if(cs.indexOf(c)<0)cs.push(c);});cs.sort();
+ if(!inr.length){var pc=Object.keys(S.c);Object.keys(S.e).forEach(function(k){var c=anevCity(+k);if(pc.indexOf(c)<0)pc.push(c);});pc.sort();
+  return (pc.length<=2?pc.map(anevShort).join(", "):pc.length+" cities")+" · no events in these dates";}
+ return (cs.length<=2?cs.map(anevShort).join(", "):cs.length+" cities")+" · "+inr.length+(inr.length===1?" event":" events");}
+function anevWho(){var l=anevLabel(ANEVSEL),v=$("anevEvVal");if(v){v.textContent=l;$("anevEvBtn").title=l;}return l;}
+function anevRenderList(){
+ var G=anevGroups(),g=G.g,q=ANEVQ.trim().toLowerCase(),h="",shown=0,all=anevInRange().length;
+ $("anevEvMeta").textContent=G.order.length+(G.order.length===1?" city":" cities")+" · "+all+(all===1?" event":" events")+" in your dates";
+ G.order.forEach(function(c){
+  var cm=!q||anevMatch(anevCityText(c),q),evs=cm?g[c]:g[c].filter(function(i){return anevMatch(anevDay(i),q);});
+  if(!evs.length)return;shown++;
+  var st=anevCityState(ANEVD,c,g),open=ANEVOPEN[c]||(!!q&&!cm);
+  h+='<div class="anev-city'+(open?' open':'')+'" data-c="'+anevEsc(c)+'"><div class="anev-row anev-cityrow">'
+   +'<button type="button" class="anev-cb '+st+'" role="checkbox" aria-checked="'+(st==="on"?"true":st==="part"?"mixed":"false")+'" aria-label="'+anevEsc(c)+'" data-act="city"></button>'
+   +'<button type="button" class="anev-cx" data-act="open" aria-expanded="'+(open?"true":"false")+'"><span class="anev-cname">'+anevEsc(c)+'</span><span class="anev-cn">'
+   +g[c].length+(g[c].length===1?" event":" events")+'</span>'+ANEVCHEV+'</button></div><div class="anev-evs">';
+  evs.forEach(function(i){var on=anevHas(ANEVD,i);h+='<button type="button" class="anev-row anev-evrow" role="checkbox" aria-checked="'+on+'" data-act="ev" data-i="'+i+'"><span class="anev-cb'+(on?' on':'')+'"></span><span>'+anevDay(i)+'</span></button>';});
+  h+='</div></div>';});
+ if(!shown)h='<div class="anev-none">'+(all?'No city, state or date matches “'+anevEsc(ANEVQ.trim())+'”.':'No events in these dates.')+'</div>';
+ $("anevEvList").innerHTML=h;
+ var n=anevCount(ANEVD);$("anevEvCount").textContent=n?n+(n===1?" event selected":" events selected"):"No events selected";
+ $("anevEvApply").disabled=!n;}
+function anevBulk(on){var G=anevGroups(),q=ANEVQ.trim().toLowerCase();
+ if(!q){ANEVD=on?anevCopy(null):{c:{},e:{}};anevRenderList();return;}
+ G.order.forEach(function(c){if(anevMatch(anevCityText(c),q)){anevSetCity(ANEVD,c,on);return;}
+  G.g[c].forEach(function(i){if(anevMatch(anevDay(i),q))anevSetEvent(ANEVD,i,on,G.g);});});
+ anevRenderList();}
+function anevEvOpen(){ANEVD=anevCopy(ANEVSEL);ANEVQ="";ANEVOPEN={};$("anevEvQ").value="";
+ var G=anevGroups();G.order.forEach(function(c){if(anevCityState(ANEVD,c,G.g)==="part")ANEVOPEN[c]=true;});
+ anevRenderList();$("anevEvPop").hidden=false;$("anevEvBtn").setAttribute("aria-expanded","true");$("anevEvList").scrollTop=0;}
+function anevEvClose(){var p=$("anevEvPop");if(p&&!p.hidden){p.hidden=true;$("anevEvBtn").setAttribute("aria-expanded","false");}}
+function anevEvWire(){var b=$("anevEvBtn");if(!b)return;
+ b.onclick=function(ev){ev.stopPropagation();$("anxPop").hidden=true;if($("anevEvPop").hidden)anevEvOpen();else anevEvClose();};
+ $("anevEvPop").onclick=function(ev){ev.stopPropagation();};
+ document.addEventListener("click",anevEvClose);
+ document.addEventListener("keydown",function(ev){if(ev.key==="Escape"){anevEvClose();var p=$("anxPop");if(p)p.hidden=true;}});
+ $("anevEvQ").oninput=function(){ANEVQ=this.value;anevRenderList();};
+ $("anevEvAll").onclick=function(){anevBulk(true);};
+ $("anevEvNone").onclick=function(){anevBulk(false);};
+ $("anevEvCancel").onclick=anevEvClose;
+ $("anevEvApply").onclick=function(){var n=anevCount(ANEVD);if(!n)return;ANEVSEL=(n===anevInRange().length)?null:ANEVD;anevEvClose();render();};
+ $("anevEvList").onclick=function(ev){var t=ev.target.closest("[data-act]");if(!t)return;
+  var G=anevGroups(),box=t.closest(".anev-city"),c=box?box.getAttribute("data-c"):null,act=t.getAttribute("data-act");
+  if(act==="city")anevSetCity(ANEVD,c,anevCityState(ANEVD,c,G.g)!=="on");
+  else if(act==="open")ANEVOPEN[c]=!box.classList.contains("open");
+  else if(act==="ev"){var i=+t.getAttribute("data-i");anevSetEvent(ANEVD,i,!anevHas(ANEVD,i),G.g);}
+  anevRenderList();};}
 var wired=false;
 return {set:function(i){if(!wired){wired=true;wire();}set(i);},mode:mode};
 })();
