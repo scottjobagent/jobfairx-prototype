@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Virtual Interviews - JobFairX</title>
+<title>Job Fair - JobFairX</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -141,7 +141,7 @@ a { color: inherit; text-decoration: none; }
 
   <!-- Left: event + jobs list -->
   <div class="left-card">
-    <div class="event-title" id="eventTitle">Dallas Virtual Interviews</div>
+    <div class="event-title" id="eventTitle">Dallas Job Fair</div>
     <div class="event-sub" id="eventSub">Dallas, TX · Multiple employers</div>
     <div class="jobs-divider"></div>
     <div id="jobsList"></div>
@@ -157,7 +157,7 @@ a { color: inherit; text-decoration: none; }
           <rect x="2" y="6" width="14" height="12" rx="2"/>
           <path d="M22 8l-6 4 6 4V8z"/>
         </svg>
-        <span>This will be a virtual interview on JobFairX</span>
+        <span id="schMethodText">This will be a video interview on JobFairX</span>
       </div>
 
       <div class="sch-divider"></div>
@@ -205,7 +205,8 @@ a { color: inherit; text-decoration: none; }
 /* ---------- Event data ---------- */
 var EVENTS = {
   dallas: {
-    title: 'Dallas Virtual Interviews',
+    title: 'Dallas Job Fair',
+    method: 'video',
     sub: 'Dallas, TX · Healthcare employers',
     date: 'Friday, April 17, 2026',
     tz: 'Central Time (CDT)',
@@ -235,7 +236,8 @@ var EVENTS = {
     ]
   },
   chicago: {
-    title: 'Chicago Virtual Interviews',
+    title: 'Chicago Job Fair',
+    method: 'phone',
     sub: 'Chicago, IL · Technology employers',
     date: 'Thursday, April 23, 2026',
     tz: 'Central Time (CDT)',
@@ -306,7 +308,8 @@ var EVENTS = {
     ]
   },
   atlanta: {
-    title: 'Atlanta Virtual Interviews',
+    title: 'Atlanta Job Fair',
+    method: 'video',
     sub: 'Atlanta, GA · Diversity hiring event',
     date: 'Tuesday, April 28, 2026',
     tz: 'Eastern Time (EDT)',
@@ -333,6 +336,37 @@ var EVENTS = {
         ]
       }
     ]
+  },
+  omaha: {
+    title: 'Omaha Job Fair',
+    method: 'person',
+    place: 'Greenleaf Center, 1620 Dodge St, Omaha',
+    sub: 'Omaha, NE · Healthcare employers',
+    date: 'Wednesday, July 15, 2026',
+    tz: 'Central Time (CDT)',
+    jobs: [
+      {
+        id: 'rn',
+        title: 'Registered Nurse',
+        company: 'Northwind Co',
+        pay: '$65,000 – $88,000 a year, Full-time',
+        location: 'Omaha, NE',
+        desc: [
+          'Provide high-quality patient care in a fast-paced clinical environment. Collaborate with physicians, care teams, and families to develop and execute care plans.',
+          'Requirements: Active RN license in Nebraska, BLS certification, and 1+ year of clinical experience. BSN preferred.'
+        ],
+        slots: [
+          { time: '11:00 AM', remaining: 2 },
+          { time: '11:30 AM', remaining: 1 },
+          { time: '12:00 PM', remaining: 1 },
+          { time: '12:30 PM', remaining: 2 },
+          { time: '1:00 PM',  remaining: 0 },
+          { time: '1:30 PM',  remaining: 1 },
+          { time: '2:00 PM',  remaining: 1 },
+          { time: '2:30 PM',  remaining: 1 }
+        ]
+      }
+    ]
   }
 };
 
@@ -340,6 +374,7 @@ var EVENTS = {
 var selectedJobId = null;
 var selectedSlotIdx = null;
 var currentEvent = null;
+var jpBooked = {}; /* jobs this candidate has requested: id -> { time } */
 
 /* ---------- Setup ---------- */
 function getEventKey() {
@@ -356,8 +391,10 @@ function getJobParam() {
 function loadEvent(key, preSelectJobId) {
   if (!EVENTS[key]) return;
   currentEvent = EVENTS[key];
+  jpMethod();
   selectedJobId = null;
   selectedSlotIdx = null;
+  jpBooked = {};
   document.title = currentEvent.title + ' - JobFairX';
   document.getElementById('eventTitle').textContent = currentEvent.title;
   document.getElementById('eventSub').textContent = currentEvent.sub;
@@ -427,6 +464,7 @@ function renderJobPicker() {
     document.getElementById('schJobSelect').addEventListener('change', function(e) {
       if (e.target.value) {
         selectJob(e.target.value);
+        jpOpenRow(e.target.value);
       } else {
         clearJobSelection();
       }
@@ -518,6 +556,7 @@ function selectJob(jobId) {
 
   renderSlots();
   updateBtn();
+  if (jpBooked[jobId]) jpShowBooked(jobId);
 }
 
 function renderSlots() {
@@ -527,14 +566,15 @@ function renderSlots() {
   job.slots.forEach(function(slot, idx) {
     var row = document.createElement('div');
     row.className = 'sch-slot';
-    if (slot.remaining === 0) row.classList.add('full');
-    var remainingText = slot.remaining + ' spot' + (slot.remaining === 1 ? '' : 's') + ' remaining';
+    var jpClash = jpClashAt(slot.time);
+    if (slot.remaining === 0 || jpClash) row.classList.add('full');
+    var remainingText = jpClash ? 'Your other interview' : slot.remaining + ' spot' + (slot.remaining === 1 ? '' : 's') + ' remaining';
     row.innerHTML =
       '<div class="sch-radio"></div>' +
       '<div class="sch-time">' + slot.time + '<span class="sch-tz-inline">' + currentEvent.tz.split(' ').slice(-1)[0].replace(/[()]/g,'') + '</span></div>' +
       '<div class="sch-remaining">' + remainingText + '</div>';
     row.addEventListener('click', function() {
-      if (slot.remaining === 0) return;
+      if (slot.remaining === 0 || jpClash) return;
       selectedSlotIdx = idx;
       document.querySelectorAll('.sch-slot').forEach(function(s) { s.classList.remove('selected'); });
       row.classList.add('selected');
@@ -552,11 +592,50 @@ document.getElementById('schBtn').addEventListener('click', function() {
   if (selectedSlotIdx === null) return;
   var job = currentEvent.jobs.find(function(j) { return j.id === selectedJobId; });
   var slot = job.slots[selectedSlotIdx];
+  jpBooked[job.id] = { time: slot.time };
   document.getElementById('schContent').style.display = 'none';
   document.getElementById('schSuccess').classList.add('active');
   document.getElementById('schSuccessDesc').textContent =
     'Your request for ' + job.title + ' at ' + slot.time + ' has been sent. The recruiter will review and email you a confirmation shortly.';
 });
+
+
+/* ---------- the kind of interview, and what the candidate has already requested ----------
+   As on the Verizon demo's page (Scott, November 19 and 20, 2026); healthcare November 30, 2026. */
+var JP_ICONS = {
+  person: '<path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  phone: '<path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1 1 .4 1.9.7 2.8a2 2 0 01-.5 2.1L8.1 9.9a16 16 0 006 6l1.3-1.3a2 2 0 012.1-.4c.9.3 1.8.6 2.8.7a2 2 0 011.7 2z"/>'
+};
+/* the line under "Request your interview": the kind of interview the employer picked for this event */
+function jpMethod() {
+  var e = currentEvent, how = document.getElementById('schMethodText'), svg = document.querySelector('.sch-method svg');
+  var words = { video: 'This will be a video interview on JobFairX',
+                person: 'This will be an in-person interview at ' + (e.place || 'the employer’s office'),
+                phone: 'This will be a phone interview. The interviewer calls you.' };
+  if (how) how.textContent = words[e.method] || words.video;
+  if (svg) {
+    if (!svg.getAttribute('data-video')) svg.setAttribute('data-video', svg.innerHTML);
+    svg.innerHTML = JP_ICONS[e.method] || svg.getAttribute('data-video');
+  }
+}
+/* a job picked in the Job title menu on the right opens on the left (the others close), as a click on it does */
+function jpOpenRow(jobId) {
+  document.querySelectorAll('.job-row').forEach(function (r) { r.classList.toggle('expanded', r.dataset.jobId === jobId); });
+}
+/* a requested job shows its request, not the times; its time is taken in the other jobs' lists. Kept until the page reloads. */
+function jpShowBooked(jobId) {
+  var job = currentEvent.jobs.find(function(j) { return j.id === jobId; });
+  var b = jpBooked[jobId];
+  if (!job || !b) return;
+  document.getElementById('schContent').style.display = 'none';
+  document.getElementById('schSuccess').classList.add('active');
+  document.getElementById('schSuccessDesc').textContent =
+    'Your request for ' + job.title + ' at ' + b.time + ' has been sent. The recruiter will review and email you a confirmation shortly.';
+}
+function jpClashAt(time) {
+  for (var id in jpBooked) { if (id !== selectedJobId && jpBooked[id].time === time) return true; }
+  return false;
+}
 
 init();
 </script>
