@@ -9593,5 +9593,56 @@ window.addEventListener('load',function(){ setTimeout(function(){
   try{ if(currentLobbyMode==='event-ended') return; }catch(e){}
   setLobbyMode('event-ended'); },400); });
 </script>
+
+<style id="top-switch-css">
+.topbar-left{display:flex;align-items:center}
+.dev-toggle-corner.ts-top{position:static;width:auto;padding:0;margin:0 0 0 16px;background:none;border:0;border-radius:0;opacity:1;display:inline-flex;align-items:center;font-family:inherit;backdrop-filter:none;-webkit-backdrop-filter:none}
+.lobby-topbar-inner>.dev-toggle-corner.ts-top{margin-right:auto}
+.dev-toggle-corner.ts-top .dev-toggle-switch{display:flex;flex-direction:row;gap:2px;background:#f3f2ef;border:1px solid #d4d2d0;border-radius:8px;padding:2px}
+.dev-toggle-corner.ts-top .dev-toggle-btn{font-size:12px;line-height:16px;padding:4px 10px;min-width:30px;border-radius:6px;color:#595959;background:transparent}
+.dev-toggle-corner.ts-top .dev-toggle-btn.active{background:#0044B3;color:#fff}
+</style>
+<script id="top-switch-js">
+(function(){
+  function move(){
+    var tog = document.querySelector('.dev-toggle-corner');
+    var logo = document.querySelector('.topbar-logo, .lobby-topbar-logo');
+    if (!tog || !logo || tog.classList.contains('ts-top')) return;
+    tog.classList.add('ts-top');
+    logo.parentNode.insertBefore(tog, logo.nextSibling);
+    /* the lobby's own code un-highlights both letters after a switch; light the one picked */
+    [].forEach.call(tog.querySelectorAll('.dev-toggle-btn'), function(b){
+      b.addEventListener('click', function(){
+        [].forEach.call(tog.querySelectorAll('.dev-toggle-btn'), function(x){ x.classList.toggle('active', x === b); });
+      });
+    });
+    /* on opening, light the letter for the state the page is in */
+    setTimeout(function(){
+      var btns = tog.querySelectorAll('.dev-toggle-btn');
+      if (!btns.length || [].some.call(btns, function(x){ return x.classList.contains('active'); })) return;
+      var m = (typeof currentLobbyMode !== 'undefined') ? currentLobbyMode : 'active';
+      if (m === 'active') btns[0].classList.add('active');
+      else if ((m === 'live' || m === 'live-empty') && btns[1]) btns[1].classList.add('active');
+    }, 200);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', move); else move();
+})();
+</script>
+
+<script id="top-switch-live-link-js">
+/* an address ending in ?mode=live opens the lobby on event day (the page used to set it and then set it back) */
+(function(){
+  var mode = (location.search.match(/[?&]mode=([a-z-]+)/) || [])[1];
+  if (mode !== 'live') return;
+  document.addEventListener('DOMContentLoaded', function(){
+    setTimeout(function(){
+      try {
+        var b = [].filter.call(document.querySelectorAll('.dev-toggle-btn'), function(x){ return x.textContent.trim() === 'L'; })[0];
+        if (b && (typeof currentLobbyMode === 'undefined' || currentLobbyMode !== 'live')) b.click();
+      } catch (e) {}
+    }, 60);
+  });
+})();
+</script>
 </body>
 </html>
