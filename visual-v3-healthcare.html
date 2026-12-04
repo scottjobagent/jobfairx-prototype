@@ -7989,9 +7989,9 @@ function headHtml(c){
         +(c.stage==='interviewed'?'<button onclick="CXX.toggleMenu(event);CXX.sched('+c.id+')">Schedule follow-up interview</button>':'')
         +'<button onclick="CXX.toggleMenu(event);return NTXF.resumeById('+c.id+')">Download resume</button>'
       +'</span>':'')+'</span></div>'
-    +'<div class="cd-pfacts">'+btn('sec','CXX.openDock('+c.id+')','Message','msg')+callBtn(c)+btn('sec','CXX.rowAct('+c.id+',&quot;View resume&quot;)','View resume','doc')
+    +'<div class="cd-pfacts">'+((c.stage==='sourced'&&!c.invitedApplied)?btn('pri','CXX.sched('+c.id+')','Schedule interview','cal')+btn('sec','CXX.pgNotFit('+c.id+')','Not a fit','x'):'')+btn('sec','CXX.openDock('+c.id+')','Message','msg')+callBtn(c)
     +'<span style="position:relative;margin-left:auto"><span class="cd-status mx-stage"><b>Stage:</b><span class="v">'+((c.stage==='sourced'&&c.invitedApplied)?'Invited':STAGEL[c.stage])+'</span></span></span></div>'
-    +statusCard(c)+'</div>';
+    +((c.stage==='sourced'&&!c.invitedApplied)?'':statusCard(c))+'</div>';
 }
 function ivTabHtml(c){
   if(c.stage==='sourced'&&c.invitedApplied){ var f0=esc(c.n.split(' ')[0]);
@@ -8531,6 +8531,16 @@ function toastUndo(msg,undo){
 }
 function unNotFit(id){ var c=get(id); if(!c||!c.sid||!window.SRC||!SRC.setSt) return; openMenu=''; c.invDeclined=false; c.invCanceledOn=''; SRC.setSt(c.sid,'sourced'); render();
   if(typeof showToast==='function') showToast('success', esc(c.n)+' moved back to Applied. <a class="src-tl" onclick="CXX.goPill(\'sourced\')">View in Applied</a>'); }
+/* December 4, 2026 (Scott, Option 2): Not a fit from a person's page, then the next person on the list opens so the
+   employer can keep scanning; Undo brings the person back and shows their page again */
+function pgNotFit(id){
+  var L0=list(), i=-1; for(var k=0;k<L0.length;k++){ if(L0[k].c.id===id){ i=k; break; } }
+  notFit(id);
+  var L1=list(), still=false; for(var j=0;j<L1.length;j++){ if(L1[j].c.id===id){ still=true; break; } }
+  if(!still&&L1.length){ sel=L1[Math.min(Math.max(i,0),L1.length-1)].c.id; ptab='app'; menu=false; stpop=false; render(); window.scrollTo(0,0); }
+  else if(!still){ sel=null; render(); }
+  var u=window.__cxUndo; if(u) window.__cxUndo=function(){ u(); sel=id; ptab='app'; menu=false; stpop=false; render(); window.scrollTo(0,0); };
+}
 function notFit(id){
   var c=get(id); if(!c||!c.sid||!window.SRC||!SRC.setSt) return;
   openMenu=''; SRC.setSt(c.sid,'notfit'); render();
@@ -8796,7 +8806,7 @@ function tipOffNow(){ tipOff=true; render(); }
 function tnShow(){ return !tipOff; }
 function tipQuiet(){ tipQ=true; }
 function tipLeave(el){ tipQ=false; if(el) el.classList.remove('quiet'); }
-window.CXX={cand:get,setEmpty:setEmpty,apFold:apFold,selBox:selBox,demoFirst:demoFirst,demoPick:demoPick,closeP:closeP,lobArrive:lobArrive,rpArrive:rpArrive,rpCands:rpCands,tipOff:tipOffNow,tipQuiet:tipQuiet,tipLeave:tipLeave,ivRows:ivRows,unNotFit:unNotFit,call:call,copyPh:copyPh,goLobby:goLobby,srcInvite:srcInvite,srcInviteFull:srcInviteFull,srcCancel:srcCancel,srcPanel:srcPanel,notFit:notFit,markIv:markIv,goPill:goPill,cancelProp:cancelProp,closeProp:closeProp,confirmProp:confirmProp,accept:accept,back:back,closeDecline:closeDecline,confirmDecline:confirmDecline,sched:sched,cancelIv:cancelIv,reAccept:reAccept,setFb:setFb,openNotes:openNotes,_noteSave:_noteSave,clearSel:clearSel,decline:decline,noshow:noshow,om:om,openDock:openDock,open_:open_,reinstate:reinstate,rowAct:rowAct,selAll:selAll,setPTab:setPTab,setPill:setPill,setScope:setScope,setStage:setStage,setRowStage:setRowStage,setRowFb:setRowFb,setEvd:setEvd,step:step,togSel:togSel,toggleMenu:toggleMenu,toggleScope:toggleScope,toggleSec:toggleSec,toggleSt:toggleSt,setSort:setSort,setJob:setJob,setRate:setRate,closeDock:closeDock,render:render,setQ:setQ,exportSel:exportSel};
+window.CXX={pgNotFit:pgNotFit,cand:get,setEmpty:setEmpty,apFold:apFold,selBox:selBox,demoFirst:demoFirst,demoPick:demoPick,closeP:closeP,lobArrive:lobArrive,rpArrive:rpArrive,rpCands:rpCands,tipOff:tipOffNow,tipQuiet:tipQuiet,tipLeave:tipLeave,ivRows:ivRows,unNotFit:unNotFit,call:call,copyPh:copyPh,goLobby:goLobby,srcInvite:srcInvite,srcInviteFull:srcInviteFull,srcCancel:srcCancel,srcPanel:srcPanel,notFit:notFit,markIv:markIv,goPill:goPill,cancelProp:cancelProp,closeProp:closeProp,confirmProp:confirmProp,accept:accept,back:back,closeDecline:closeDecline,confirmDecline:confirmDecline,sched:sched,cancelIv:cancelIv,reAccept:reAccept,setFb:setFb,openNotes:openNotes,_noteSave:_noteSave,clearSel:clearSel,decline:decline,noshow:noshow,om:om,openDock:openDock,open_:open_,reinstate:reinstate,rowAct:rowAct,selAll:selAll,setPTab:setPTab,setPill:setPill,setScope:setScope,setStage:setStage,setRowStage:setRowStage,setRowFb:setRowFb,setEvd:setEvd,step:step,togSel:togSel,toggleMenu:toggleMenu,toggleScope:toggleScope,toggleSec:toggleSec,toggleSt:toggleSt,setSort:setSort,setJob:setJob,setRate:setRate,closeDock:closeDock,render:render,setQ:setQ,exportSel:exportSel};
 
 /* ---------- bootstrap ---------- */
 try {
