@@ -7445,7 +7445,7 @@ function list(){ if(window.__fromReport&&window.__rpIds&&sel!=null){ var B0=allR
   if(window.__fromIv&&window.__ivIds&&sel!=null){ var A=allRows(); return window.__ivIds.map(function(id){ for(var i=0;i<A.length;i++){ if(A[i].c.id===id) return A[i]; } return null; }).filter(Boolean); }
   var rows=allRows().filter(function(r){
     var c=r.c;
-    if(pill&&r.stage!==pill)return false;
+    if(pill&&r.stage!==pill)return false;if(pill==='declined'&&c.notFit&&!c.invDeclined)return false;
     if(evScope&&(!EVS[r.ev]||EVS[r.ev].n!==evScope))return false;
     if(jobFil.length&&jobFil.indexOf(c.job)<0)return false;
     if(evdFil.length&&evdFil.indexOf(rEvDate(r))<0)return false;
@@ -7470,7 +7470,7 @@ function tKey(t){ var M={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,O
 /* November 27, 2026: the people waiting on you = a request you have not accepted, rescheduled or declined */
   function waitingOnYou(){return allRows().filter(function(r){ return r.stage==='requested'&&!(r.c&&r.c.prop)&&(!evScope||(EVS[r.ev]&&EVS[r.ev].n===evScope));}).length;}
   function countFor(k){return allRows().filter(function(r){
-  return (!k||r.stage===k)&&(!evScope||(EVS[r.ev]&&EVS[r.ev].n===evScope));}).length;}
+  return (!k||(r.stage===k&&!(k==='declined'&&r.c.notFit&&!r.c.invDeclined)))&&(!evScope||(EVS[r.ev]&&EVS[r.ev].n===evScope));}).length;}
 function ico(n){
   var m={send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>',
    mphone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1 1 .4 1.9.7 2.8a2 2 0 01-.5 2.1L8.1 9.9a16 16 0 006 6l1.3-1.3a2 2 0 012.1-.4c.9.3 1.8.6 2.8.7a2 2 0 011.7 2z"/></svg>',
@@ -7660,7 +7660,7 @@ function listHtml(){
        box to stop it from showing again. The tab sits in a wrapper so the note and its tick box are beside the button, not
        inside it (a tick box inside a button would press the tab too). */
     /* November 29, 2026 (Scott: a note on every tab, with "Don't show this message again"; Option 1) */
-    var tn={'':'Everyone who applied to your jobs, at every step.',sourced:'Applied and haven’t booked an interview yet.',requested:'Candidates who asked for an interview time, or that you sent new times to.',scheduled:'Candidates with an interview date and time.',interviewed:'Candidates you’ve interviewed. Add your feedback here.',noshow:'Candidates who missed their interview.',declined:'Candidates you declined or marked as not a fit.'}[p.k];
+    var tn={'':'All candidates who applied to your jobs.',sourced:'Candidates who applied to your role but haven’t requested an interview.',requested:'Candidates who requested an interview time, or that you rescheduled.',scheduled:'Candidates with confirmed scheduled interviews.',interviewed:'Candidates you’ve interviewed.',noshow:'Candidates who couldn’t make their interview.',declined:'Candidates you declined.'}[p.k];
     return (tn&&tnShow())?'<span class="mx-pw tn-pw'+(tipQ&&pill===p.k?' quiet':'')+'" onmouseleave="CXX.tipLeave(this)">'+b
       +'<span class="mx-ptip tn-tip" role="tooltip"><b class="tn-t">'+p.l+'</b>'+tn+(wn?'<span class="tn-wait"><span class="tn-dot" aria-hidden="true"></span>'+wn+' waiting on you</span>':'')
       +'<label class="mx-ptck"><input type="checkbox" onchange="CXX.tipOff()"><span>Don’t show this message again</span></label></span></span>':b;
@@ -7977,7 +7977,7 @@ function headHtml(c){
         +'<button onclick="CXX.toggleMenu(event);return NTXF.resumeById('+c.id+')">Download resume</button>'
       +'</span>':'')+'</span></div>'
     +'<div class="cd-pfacts">'+btn('sec','CXX.openDock('+c.id+')','Message','msg')+callBtn(c)+btn('sec','CXX.rowAct('+c.id+',&quot;View resume&quot;)','View resume','doc')
-    +'<span style="position:relative;margin-left:auto"><span class="cd-status mx-stage"><b>Stage:</b><span class="v">'+((c.stage==='sourced'&&c.invitedApplied)?'Invited':STAGEL[c.stage])+'</span></span></span></div>'
+    +'<span style="position:relative;margin-left:auto"><span class="cd-status mx-stage"><b>Stage:</b><span class="v">'+((c.stage==='sourced'&&c.invitedApplied)?'Invited':(c.stage==='declined'&&c.notFit&&!c.invDeclined)?'Not a fit':STAGEL[c.stage])+'</span></span></span></div>'
     +statusCard(c)+'</div>';
 }
 function ivTabHtml(c){
@@ -8070,7 +8070,7 @@ function profileHtml(){
     var y=x.c, when=y.invDeclined?'invite canceled':y.notFit?'marked as not a fit':x.stage==='sourced'?(y.matched||''):(x.stage==='invited'?'Not picked yet':fullM(rTime(x)).split(' · ')[0]);
     return '<div class="cd-railcard'+(y.id===sel?' on':'')+'" onclick="CXX.open_('+y.id+')">'
       +'<div class="n">'+esc(y.n)+'</div><div class="s">'+esc(y.job)+'</div>'
-      +'<div class="a">'+STAGEL[x.stage]+' &middot; '+esc(when)+'</div></div>';
+      +'<div class="a">'+((x.stage==='declined'&&y.notFit&&!y.invDeclined)?'Not a fit':STAGEL[x.stage]+' &middot; '+esc(when))+'</div></div>';
 }).join('')+'</div>';
 
   h+='<div class="cd-pfmain">'+headHtml(c);
@@ -8521,7 +8521,7 @@ function unNotFit(id){ var c=get(id); if(!c||!c.sid||!window.SRC||!SRC.setSt) re
 function notFit(id){
   var c=get(id); if(!c||!c.sid||!window.SRC||!SRC.setSt) return;
   openMenu=''; SRC.setSt(c.sid,'notfit'); render();
-  toastUndo(esc(c.n)+' marked as not a fit and moved to Declined. Nothing is sent to '+esc(c.n.split(' ')[0])+'. <a class="src-tl" onclick="CXX.goPill(\'declined\')">View in Declined</a> &middot;', function(){ SRC.setSt(c.sid,'sourced'); render(); });
+  toastUndo(esc(c.n)+' marked as not a fit. Nothing is sent to '+esc(c.n.split(' ')[0])+'.', function(){ SRC.setSt(c.sid,'sourced'); render(); });
 }
 function markIv(id){ var c=get(id); if(!c) return; c.stage='interviewed'; c.iv.forEach(function(x){ if(x.k==='noshow'){ x.k='done'; x.st='Interviewed'; } }); c.act='Marked as interviewed · just now'; openMenu=''; render(); cxSaid(c,'markIv'); }
 function cxActive(){ var v=document.getElementById('view-candidates'); return !!(v&&v.classList.contains('active')); }
@@ -8620,7 +8620,7 @@ function statusCard(c){
     sub=esc(ev)+' &middot; '+(cxM(c)==='phone'?'No answer':(cxM(c)==='person'?'Did not arrive':'Did not join the interview room'))+'.';
     acts=scB('p','CXX.sched('+id+')','Schedule interview')+scB('o','CXX.markIv('+id+')','Mark as interviewed');
   } else if(st==='declined'&&c.notFit){
-    icon=ico('x'); k='Declined'; t=c.invDeclined?'Invite canceled':'Marked as not a fit'; sub=esc(ev)+(c.invDeclined&&c.invCanceledOn?' &middot; '+esc(c.invCanceledOn):'');
+    icon=ico('x'); k=c.invDeclined?'Declined':'Not a fit'; t=c.invDeclined?'Invite canceled':'Marked as not a fit'; sub=esc(ev)+(c.invDeclined&&c.invCanceledOn?' &middot; '+esc(c.invCanceledOn):'');
     acts=scB('o','CXX.unNotFit('+id+')','Move back to Applied');
   } else if(st==='declined'){
     k='Request declined'; var ago2=scAgo(c,/^You declined/);
@@ -10359,8 +10359,7 @@ document.addEventListener('click', function(e){
     notFit: function(id){
       var p = get(id); if (!p) return;
       X.menu = null; p.st = 'notfit'; sxRender(); changed();
-      undoToast(esc(p.n) + ' marked as not a fit and moved to Declined on the Candidates page. Nothing is sent to ' + esc(first(p.n)) + '.'
-        + (PAGE === 'dashboard' ? ' <a class="src-tl" onclick="showView(\'candidates\');CXX.goPill(\'declined\')">View in Declined</a> &middot;' : ''), function(){ p.st = 'sourced'; });
+      undoToast(esc(p.n) + ' marked as not a fit. Nothing is sent to ' + esc(first(p.n)) + '.', function(){ p.st = 'sourced'; });
     },
     more: function(){ S.showAll = !S.showAll; redraw(); },
     go: go,
@@ -10734,7 +10733,7 @@ body #view-candidates #cxRoot .cd-tab.on .ct{color:#fff;opacity:.8}
   var OPT=2;
   var CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
   /* 'stopped' when the path ended (Couldn't make it, Declined), 'plain' for every other status */
-  function tone(s){ return /^(Couldn.t make it|Declined)$/.test(s)?'stopped':'plain'; }
+  function tone(s){ return /^(Couldn.t make it|Declined|Not a fit)$/.test(s)?'stopped':'plain'; }
   function stageOf(){ var v=document.querySelector('#cxRoot .cd-status .v'); return v?v.textContent.trim():''; }
   /* how the person came in (Scott, November 24, 2026: "not every candidate applied. Some are matched and some applied"):
      an applicant is someone from the Applied list (they applied to the job); everyone else was matched to the job by us */
@@ -10744,7 +10743,7 @@ body #view-candidates #cxRoot .cd-tab.on .ct{color:#fff;opacity:.8}
      The second step always names the stage the person is in when that stage is Invited or Requested. */
   function steps(st,ap){
     var two=st==='Invited'?'Invited':'Requested', L=[ap?'Applied':'Matched',two,'Scheduled','Interviewed'], cur={Applied:0,Invited:1,Requested:1,Scheduled:2,Interviewed:3}[st];
-    if(st==='Declined'){ if(ap){ L[1]='Declined'; cur=1; } else { L[2]='Declined'; cur=2; } }      /* an applicant marked not a fit was never invited */
+    if(st==='Declined'||st==='Not a fit'){ if(ap){ L[1]=st; cur=1; } else { L[2]=st; cur=2; } }      /* an applicant marked not a fit was never invited */
     if(/^Couldn.t make it$/.test(st)){ L[3]=st; cur=3; }
     if(cur===undefined) cur=0;
     return '<ol class="cdx-steps tone-'+tone(st)+'" aria-label="Stage: '+st+'">'+L.map(function(l,i){ var k=i<cur?'done':(i===cur?'cur':'');
@@ -11900,19 +11899,21 @@ body #view-candidates .tn-tip .mx-ptck input{width:14px;height:14px}
 .ctr-b:focus-visible,.ctr-skip:focus-visible{outline:2px solid #0044B3;outline-offset:2px}
 </style>
 <script id="candidates-tour-js">
-/* December 4, 2026: the Candidates page tour. Once per employer in the real app (saved on their account);
-   in the prototype it comes back after a refresh (window.__ctrOff lives in memory only). */
+/* December 4, 2026, round 2: the Candidates page tour starts from the Tour switch in the left menu (prototype only; in the
+   app it shows once on its own), opens with a welcome window, and uses Scott's words for each tab. */
 (function(){
   var STEPS = [
-    ['', 'All', 'Everyone who applied to your jobs, at every step.'],
-    ['sourced', 'Applied', 'Candidates who applied to your role but haven’t requested an interview yet.'],
-    ['requested', 'Requested', 'Candidates who asked for an interview time, or that you sent new times to. The orange dot means someone is waiting on you.'],
-    ['scheduled', 'Scheduled', 'Candidates with an interview date and time.'],
-    ['interviewed', 'Interviewed', 'Candidates you’ve interviewed. Add your feedback here.'],
-    ['noshow', 'Couldn’t make it', 'Candidates who missed their interview.'],
-    ['declined', 'Declined', 'Candidates you declined or marked as not a fit.']
+    ['', 'All', 'All candidates who applied to your jobs.'],
+    ['sourced', 'Applied', 'Candidates who applied to your role but haven’t requested an interview.'],
+    ['requested', 'Requested', 'Candidates who requested an interview time, or that you rescheduled. The orange dot means you have candidates to review.'],
+    ['scheduled', 'Scheduled', 'Candidates with confirmed scheduled interviews.'],
+    ['interviewed', 'Interviewed', 'Candidates you’ve interviewed.'],
+    ['noshow', 'Couldn’t make it', 'Candidates who couldn’t make their interview.'],
+    ['declined', 'Declined', 'Candidates you declined.']
   ];
-  var i = 0, ov = null;
+  var i = 0, ov = null, wel = null, keyOn = false;
+  function sw(){ return document.getElementById('ctrSw'); }
+  function swSet(on){ var s = sw(); if (!s) return; s.classList.toggle('on', !!on); s.setAttribute('aria-checked', on ? 'true' : 'false'); }
   function tabs(){ return document.querySelectorAll('#view-candidates .cx-pill'); }
   function place(){
     if (!ov) return;
@@ -11939,27 +11940,25 @@ body #view-candidates .tn-tip .mx-ptck input{width:14px;height:14px}
     place();
     try { ov.querySelector('.ctr-tip').focus({ preventScroll: true }); } catch (e) {}
   }
-  function key(e){ if (ov && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(); } }
+  function key(e){ if ((ov || wel) && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(); } }
+  function listen(){ if (!keyOn) { document.addEventListener('keydown', key, true); keyOn = true; } }
   function end(){
-    window.__ctrOff = 1;
+    var had = !!ov;
+    if (wel) { wel.remove(); wel = null; }
     if (ov) { ov.remove(); ov = null; }
-    document.removeEventListener('keydown', key, true);
+    if (keyOn) { document.removeEventListener('keydown', key, true); keyOn = false; }
     window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true);
-    try { CXX.setPill(''); } catch (e) {}
-    window.__ctrOn = 0;
-    window.scrollTo(0, 0);
+    if (had) { try { CXX.setPill(''); } catch (e) {} window.scrollTo(0, 0); }
+    window.__ctrOn = 0; swSet(false);
   }
   function ready(){
     var v = document.getElementById('view-candidates'), t = tabs();
     return !!(window.CXX && CXX.setPill && v && v.classList.contains('active') && t.length && t[0].offsetParent !== null);
   }
-  function start(tries){
-    if (ov || window.__ctrOff || window.CX_EMPTY) return;
-    if (!ready()) { if ((tries || 0) < 20) setTimeout(function(){ start((tries || 0) + 1); }, 150); return; }
-    var t = tabs();
-    if (!t[0].classList.contains('on')) return;                         /* opened on another tab by a link: wait for the menu */
-    if (document.querySelector('#wlOv, .modal-overlay.open')) return;   /* another window is open */
-    i = 0;
+  function steps(){
+    if (ov || !ready()) return;
+    if (wel) { wel.remove(); wel = null; }
+    i = 0; swSet(true); listen();
     ov = document.createElement('div'); ov.id = 'ctrOv'; ov.className = 'ctr-ov';
     ov.innerHTML = '<div class="ctr-spot"></div><div class="ctr-ring"></div>'
       + '<div class="ctr-tip" role="dialog" aria-modal="true" aria-labelledby="ctrT" aria-describedby="ctrP" tabindex="-1">'
@@ -11970,21 +11969,53 @@ body #view-candidates .tn-tip .mx-ptck input{width:14px;height:14px}
     ov.querySelector('.ctr-skip').onclick = end;
     ov.querySelector('.ctr-back').onclick = function(){ if (i) { i--; draw(); } };
     ov.querySelector('.ctr-next').onclick = function(){ if (i === STEPS.length - 1) end(); else { i++; draw(); } };
-    document.addEventListener('keydown', key, true);
     window.addEventListener('resize', place); window.addEventListener('scroll', place, true);
     draw();
   }
-  window.CTOUR = { start: function(){ start(0); }, end: end };
-  var sv = window.showView;
-  if (typeof sv === 'function') {
-    window.showView = function(v){
-      var r = sv.apply(this, arguments);
-      if (v === 'candidates' && !window.__ivOpening && !window.__lobOpening && !window.__rpOpening) setTimeout(function(){ start(0); }, 350);
-      return r; };
+  function welcome(){
+    if (ov || wel || !ready()) return false;
+    window.__ctrOn = 1; swSet(true); listen();
+    wel = document.createElement('div'); wel.id = 'ctrWel'; wel.className = 'ctr-wel';
+    wel.innerHTML = '<div class="ctr-wbx" role="dialog" aria-modal="true" aria-labelledby="ctrWt" aria-describedby="ctrWp" tabindex="-1">'
+      + '<h2 class="ctr-wt" id="ctrWt">Welcome to the new Candidates page</h2>'
+      + '<p class="ctr-wp" id="ctrWp">Take a quick tour to see what each tab is for.</p>'
+      + '<div class="ctr-wf"><button type="button" class="ctr-wb ctr-wsk">Skip</button><button type="button" class="ctr-wb ctr-wgo">Take the tour</button></div></div>';
+    document.body.appendChild(wel);
+    wel.querySelector('.ctr-wsk').onclick = end;
+    wel.querySelector('.ctr-wgo').onclick = steps;
+    try { wel.querySelector('.ctr-wbx').focus({ preventScroll: true }); } catch (e) {}
+    return true;
   }
-  /* the page was opened with ?view=candidates before this ran */
-  var cv = document.getElementById('view-candidates');
-  if (cv && cv.classList.contains('active')) setTimeout(function(){ start(0); }, 600);
+  function toggle(){ if (ov || wel) end(); else welcome(); }
+  function addSwitch(){
+    var nav = document.getElementById('sidebar'); if (!nav || sw()) return;
+    var d = document.createElement('div'); d.id = 'ctrSw'; d.className = 'cx-empty-sw ctr-sw';
+    d.setAttribute('role', 'switch'); d.setAttribute('aria-checked', 'false'); d.tabIndex = 0;
+    d.title = 'Starts the Candidates page tour';
+    d.innerHTML = '<span class="t">Tour<small>Candidates page tour</small></span><span class="k" aria-hidden="true"></span>';
+    d.addEventListener('click', toggle);
+    d.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+    nav.appendChild(d);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addSwitch); else addSwitch();
+  window.CTOUR = { start: welcome, steps: steps, end: end };
 })();
 </script>
+<style id="candidates-tour-switch-css">
+/* December 4, 2026: the Tour switch above Empty state (prototype only) and the tour's welcome window (the Welcome to Applied look) */
+.cx-empty-sw.ctr-sw{bottom:157px}
+.sidebar.collapsed .cx-empty-sw.ctr-sw{bottom:142px}
+.ctr-wel{position:fixed;inset:0;z-index:9600;background:rgba(45,45,45,.55);display:flex;align-items:center;justify-content:center;padding:24px}
+.ctr-wel .ctr-wbx{width:720px;max-width:calc(100vw - 48px);box-sizing:border-box;background:#fff;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:44px 48px 32px;text-align:center;font-family:'Noto Sans',-apple-system,system-ui,sans-serif;outline:none}
+.ctr-wel .ctr-wt{margin:0;padding:0;font-size:24px;line-height:32px;font-weight:700;color:#2d2d2d;letter-spacing:0}
+.ctr-wel .ctr-wp{margin:14px 0 0;padding:0;font-size:17px;line-height:27px;font-weight:400;color:#424242}
+.ctr-wel .ctr-wf{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:28px}
+.ctr-wel .ctr-wb{height:48px;padding:0 24px;border-radius:8px;font:700 16px/1 'Noto Sans',-apple-system,system-ui,sans-serif;cursor:pointer;box-sizing:border-box}
+.ctr-wel .ctr-wsk{border:1px solid #c7c5c2;background:#fff;color:#2d2d2d}
+.ctr-wel .ctr-wsk:hover{border-color:#8C8A88}
+.ctr-wel .ctr-wgo{min-width:200px;border:1px solid #0044B3;background:#0044B3;color:#fff}
+.ctr-wel .ctr-wgo:hover{background:#003399;border-color:#003399}
+.ctr-wel .ctr-wb:focus-visible{outline:2px solid #0044B3;outline-offset:2px}
+</style>
+<script>/* December 4, 2026: Declined holds only declined requests (Scott) */</script>
 </body></html>
