@@ -11514,7 +11514,7 @@ body #view-candidates .lx-tbl.ct-tbl.ct-nt col.l2{width:25.65%}body #view-candid
     if (!window.CXX || !CXX.setPill) return false;
     if (CXX.__wl) return true;
     var old = CXX.setPill; CXX.__wl = 1;
-    CXX.setPill = function(k){ var r = old.apply(this, arguments); if (k === 'sourced' && !window.__wlSeen && !window.CX_EMPTY) { window.__wlSeen = 1; show(); } return r; };
+    CXX.setPill = function(k){ var r = old.apply(this, arguments); if (k === 'sourced' && !window.__wlSeen && !window.CX_EMPTY && !window.__ctrOn) { window.__wlSeen = 1; show(); } return r; };
     return true;
   }
   if (!hook()) { var n = 0, t = setInterval(function(){ if (hook() || ++n > 80) clearInterval(t); }, 100); }
@@ -11875,6 +11875,116 @@ body #view-candidates .tn-tip .mx-ptck input{width:14px;height:14px}
   };
   first();
   window.addEventListener('load', function(){ setTimeout(first, 0); });
+})();
+</script>
+<style id="candidates-tour-css">
+/* December 4, 2026: the Candidates page tour (Scott: "give a tour of the candidates page ... they just hit next to go on, or they skip the tour") */
+.ctr-ov{position:fixed;inset:0;z-index:9600}
+.ctr-spot{position:fixed;border-radius:26px;box-shadow:0 0 0 4000px rgba(45,45,45,.55);pointer-events:none}
+.ctr-ring{position:fixed;border:3px solid #fff;border-radius:26px;pointer-events:none;box-sizing:border-box}
+@media (prefers-reduced-motion: no-preference){.ctr-ring{animation:ctrPulse 1.6s ease-out infinite}}
+@keyframes ctrPulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.75)}70%{box-shadow:0 0 0 14px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+.ctr-tip{position:fixed;width:420px;max-width:calc(100vw - 32px);box-sizing:border-box;background:#fff;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:20px 22px 18px;color:#2d2d2d;text-align:left;font-family:'Noto Sans',-apple-system,system-ui,sans-serif;outline:none}
+.ctr-tip::before{content:"";position:absolute;top:-8px;left:var(--ax,62px);width:16px;height:16px;background:#fff;transform:rotate(45deg);border-radius:3px 0 0 0}
+.ctr-k{font-size:13px;line-height:18px;font-weight:700;color:#0044B3;letter-spacing:0}
+.ctr-t{margin:4px 0 0;padding:0;font-size:18px;line-height:26px;font-weight:700;color:#2d2d2d;letter-spacing:0}
+.ctr-p{margin:6px 0 0;padding:0;font-size:15px;line-height:22px;font-weight:400;color:#424242}
+.ctr-f{display:flex;align-items:center;gap:10px;margin-top:16px}
+.ctr-skip{margin-right:auto;border:0;background:none;padding:6px 0;font:600 14px/1 'Noto Sans',-apple-system,system-ui,sans-serif;color:#595959;cursor:pointer}
+.ctr-skip:hover{color:#2d2d2d;text-decoration:underline}
+.ctr-b{height:40px;padding:0 18px;border-radius:8px;font:700 15px/1 'Noto Sans',-apple-system,system-ui,sans-serif;cursor:pointer;box-sizing:border-box}
+.ctr-back{border:1px solid #c7c5c2;background:#fff;color:#2d2d2d}
+.ctr-back:hover{border-color:#8C8A88}
+.ctr-next{border:1px solid #0044B3;background:#0044B3;color:#fff}
+.ctr-next:hover{background:#003399;border-color:#003399}
+.ctr-b:focus-visible,.ctr-skip:focus-visible{outline:2px solid #0044B3;outline-offset:2px}
+</style>
+<script id="candidates-tour-js">
+/* December 4, 2026: the Candidates page tour. Once per employer in the real app (saved on their account);
+   in the prototype it comes back after a refresh (window.__ctrOff lives in memory only). */
+(function(){
+  var STEPS = [
+    ['', 'All', 'Everyone who applied to your jobs, at every step.'],
+    ['sourced', 'Applied', 'Candidates who applied to your role but haven’t requested an interview yet.'],
+    ['requested', 'Requested', 'Candidates who asked for an interview time, or that you sent new times to. The orange dot means someone is waiting on you.'],
+    ['scheduled', 'Scheduled', 'Candidates with an interview date and time.'],
+    ['interviewed', 'Interviewed', 'Candidates you’ve interviewed. Add your feedback here.'],
+    ['noshow', 'Couldn’t make it', 'Candidates who missed their interview.'],
+    ['declined', 'Declined', 'Candidates you declined or marked as not a fit.']
+  ];
+  var i = 0, ov = null;
+  function tabs(){ return document.querySelectorAll('#view-candidates .cx-pill'); }
+  function place(){
+    if (!ov) return;
+    var t = tabs()[i]; if (!t) return;
+    var r = t.getBoundingClientRect(), p = 6;
+    [ov.querySelector('.ctr-spot'), ov.querySelector('.ctr-ring')].forEach(function(e){
+      e.style.left = (r.left - p) + 'px'; e.style.top = (r.top - p) + 'px';
+      e.style.width = (r.width + 2 * p) + 'px'; e.style.height = (r.height + 2 * p) + 'px'; });
+    var tip = ov.querySelector('.ctr-tip'), w = tip.offsetWidth, mid = r.left + r.width / 2;
+    var left = Math.max(16, Math.min(mid - 70, window.innerWidth - w - 16));
+    tip.style.left = left + 'px'; tip.style.top = (r.bottom + p + 14) + 'px';
+    tip.style.setProperty('--ax', Math.max(16, Math.min(w - 32, mid - left - 8)) + 'px');
+  }
+  function draw(){
+    var s = STEPS[i], last = i === STEPS.length - 1;
+    window.__ctrOn = 1;
+    try { CXX.setPill(s[0]); } catch (e) { if (window.console) console.error('Candidates tour', e); }
+    window.scrollTo(0, 0);
+    ov.querySelector('.ctr-k').textContent = 'Candidates page tour · ' + (i + 1) + ' of ' + STEPS.length;
+    ov.querySelector('.ctr-t').textContent = s[1];
+    ov.querySelector('.ctr-p').textContent = s[2];
+    ov.querySelector('.ctr-back').style.display = i ? '' : 'none';
+    ov.querySelector('.ctr-next').textContent = last ? 'Done' : 'Next';
+    place();
+    try { ov.querySelector('.ctr-tip').focus({ preventScroll: true }); } catch (e) {}
+  }
+  function key(e){ if (ov && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(); } }
+  function end(){
+    window.__ctrOff = 1;
+    if (ov) { ov.remove(); ov = null; }
+    document.removeEventListener('keydown', key, true);
+    window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true);
+    try { CXX.setPill(''); } catch (e) {}
+    window.__ctrOn = 0;
+    window.scrollTo(0, 0);
+  }
+  function ready(){
+    var v = document.getElementById('view-candidates'), t = tabs();
+    return !!(window.CXX && CXX.setPill && v && v.classList.contains('active') && t.length && t[0].offsetParent !== null);
+  }
+  function start(tries){
+    if (ov || window.__ctrOff || window.CX_EMPTY) return;
+    if (!ready()) { if ((tries || 0) < 20) setTimeout(function(){ start((tries || 0) + 1); }, 150); return; }
+    var t = tabs();
+    if (!t[0].classList.contains('on')) return;                         /* opened on another tab by a link: wait for the menu */
+    if (document.querySelector('#wlOv, .modal-overlay.open')) return;   /* another window is open */
+    i = 0;
+    ov = document.createElement('div'); ov.id = 'ctrOv'; ov.className = 'ctr-ov';
+    ov.innerHTML = '<div class="ctr-spot"></div><div class="ctr-ring"></div>'
+      + '<div class="ctr-tip" role="dialog" aria-modal="true" aria-labelledby="ctrT" aria-describedby="ctrP" tabindex="-1">'
+      + '<div class="ctr-k"></div><h2 class="ctr-t" id="ctrT"></h2><p class="ctr-p" id="ctrP"></p>'
+      + '<div class="ctr-f"><button type="button" class="ctr-skip">Skip tour</button>'
+      + '<button type="button" class="ctr-b ctr-back">Back</button><button type="button" class="ctr-b ctr-next">Next</button></div></div>';
+    document.body.appendChild(ov);
+    ov.querySelector('.ctr-skip').onclick = end;
+    ov.querySelector('.ctr-back').onclick = function(){ if (i) { i--; draw(); } };
+    ov.querySelector('.ctr-next').onclick = function(){ if (i === STEPS.length - 1) end(); else { i++; draw(); } };
+    document.addEventListener('keydown', key, true);
+    window.addEventListener('resize', place); window.addEventListener('scroll', place, true);
+    draw();
+  }
+  window.CTOUR = { start: function(){ start(0); }, end: end };
+  var sv = window.showView;
+  if (typeof sv === 'function') {
+    window.showView = function(v){
+      var r = sv.apply(this, arguments);
+      if (v === 'candidates' && !window.__ivOpening && !window.__lobOpening && !window.__rpOpening) setTimeout(function(){ start(0); }, 350);
+      return r; };
+  }
+  /* the page was opened with ?view=candidates before this ran */
+  var cv = document.getElementById('view-candidates');
+  if (cv && cv.classList.contains('active')) setTimeout(function(){ start(0); }, 600);
 })();
 </script>
 </body></html>
