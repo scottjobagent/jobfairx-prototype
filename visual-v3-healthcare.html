@@ -7445,7 +7445,7 @@ function list(){ if(window.__fromReport&&window.__rpIds&&sel!=null){ var B0=allR
   if(window.__fromIv&&window.__ivIds&&sel!=null){ var A=allRows(); return window.__ivIds.map(function(id){ for(var i=0;i<A.length;i++){ if(A[i].c.id===id) return A[i]; } return null; }).filter(Boolean); }
   var rows=allRows().filter(function(r){
     var c=r.c;
-    if(pill&&r.stage!==pill)return false;if(pill==='declined'&&c.notFit&&!c.invDeclined)return false;
+    if(pill&&r.stage!==pill)return false;
     if(evScope&&(!EVS[r.ev]||EVS[r.ev].n!==evScope))return false;
     if(jobFil.length&&jobFil.indexOf(c.job)<0)return false;
     if(evdFil.length&&evdFil.indexOf(rEvDate(r))<0)return false;
@@ -7470,7 +7470,7 @@ function tKey(t){ var M={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,O
 /* November 27, 2026: the people waiting on you = a request you have not accepted, rescheduled or declined */
   function waitingOnYou(){return allRows().filter(function(r){ return r.stage==='requested'&&!(r.c&&r.c.prop)&&(!evScope||(EVS[r.ev]&&EVS[r.ev].n===evScope));}).length;}
   function countFor(k){return allRows().filter(function(r){
-  return (!k||(r.stage===k&&!(k==='declined'&&r.c.notFit&&!r.c.invDeclined)))&&(!evScope||(EVS[r.ev]&&EVS[r.ev].n===evScope));}).length;}
+  return (!k||r.stage===k)&&(!evScope||(EVS[r.ev]&&EVS[r.ev].n===evScope));}).length;}
 function ico(n){
   var m={send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>',
    mphone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1 1 .4 1.9.7 2.8a2 2 0 01-.5 2.1L8.1 9.9a16 16 0 006 6l1.3-1.3a2 2 0 012.1-.4c.9.3 1.8.6 2.8.7a2 2 0 011.7 2z"/></svg>',
@@ -7660,7 +7660,7 @@ function listHtml(){
        box to stop it from showing again. The tab sits in a wrapper so the note and its tick box are beside the button, not
        inside it (a tick box inside a button would press the tab too). */
     /* November 29, 2026 (Scott: a note on every tab, with "Don't show this message again"; Option 1) */
-    var tn={'':'All candidates who applied to your jobs.',sourced:'Candidates who applied to your role but haven’t requested an interview.',requested:'Candidates who requested an interview time, or that you rescheduled.',scheduled:'Candidates with confirmed scheduled interviews.',interviewed:'Candidates you’ve interviewed.',noshow:'Candidates who couldn’t make their interview.',declined:'Candidates you declined.'}[p.k];
+    var tn={'':'All candidates who applied to your jobs.',sourced:'Candidates who applied to your role but haven’t requested an interview.',requested:'Candidates who requested an interview time, or that you rescheduled.',scheduled:'Candidates with confirmed scheduled interviews.',interviewed:'Candidates you’ve interviewed.',noshow:'Candidates who couldn’t make their interview.',declined:'Candidates you declined or marked as not a fit.'}[p.k];
     return (tn&&tnShow())?'<span class="mx-pw tn-pw'+(tipQ&&pill===p.k?' quiet':'')+'" onmouseleave="CXX.tipLeave(this)">'+b
       +'<span class="mx-ptip tn-tip" role="tooltip"><b class="tn-t">'+p.l+'</b>'+tn+(wn?'<span class="tn-wait"><span class="tn-dot" aria-hidden="true"></span>'+wn+' waiting on you</span>':'')
       +'<label class="mx-ptck"><input type="checkbox" onchange="CXX.tipOff()"><span>Don’t show this message again</span></label></span></span>':b;
@@ -7715,9 +7715,22 @@ function listHtml(){
       +'<span class="ap-bt">'+title+' ('+set.length+')</span>'+(k==='b'?'<button type="button" class="src-demo ap-hdemo" title="Demo only: acts as the candidate" onclick="event.stopPropagation();CXX.demoFirst()" onkeydown="event.stopPropagation()">&#9654; Demo: a candidate picks a time</button>':'')+'</div>'
       +(f?'':'<div class="ap-bb">'+tblHtml(set,k)+'</div>')+'</div>';
   }
+  /* December 4, 2026 (Scott, Option 1): Declined in two boxes like Applied: the requests you declined, then the
+     applicants marked as not a fit (no time column; they never had an interview time) */
+  function dcBox(k,title,set,nt){
+    var F=window.APF||(window.APF={}), f=!!F[k], keep=noT; noT=nt;
+    var hb='<div class="ap-box dc-box'+(f?' folded':'')+'"><div class="ap-bh" role="button" tabindex="0" aria-expanded="'+(f?'false':'true')+'" onclick="CXX.apFold(\''+k+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();CXX.apFold(\''+k+'\');}">'
+      +'<svg class="ap-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 15 12 9 18 15"/></svg>'
+      +'<span class="ap-bt">'+title+' ('+set.length+')</span></div>'
+      +(f?'':'<div class="ap-bb">'+tblHtml(set,k)+'</div>')+'</div>';
+    noT=keep; return hb;
+  }
   if(pill==='sourced'&&rows.length){
     var apA=rows.filter(function(r){return !r.c.invitedApplied;}), apB=rows.filter(function(r){return r.c.invitedApplied;});
     h+=apBox('a','Candidates awaiting your invite',apA)+(apB.length?apBox('b','Candidates with pending invites',apB):'');
+  } else if(pill==='declined'&&rows.length){
+    var dcA=rows.filter(function(r){return !r.c.notFit;}), dcB=rows.filter(function(r){return !!r.c.notFit;});
+    h+=(dcA.length?dcBox('da','Interview requests you declined',dcA,false):'')+(dcB.length?dcBox('db','Applicants marked as not a fit',dcB,true):'');
   } else if(!rows.length&&(window.CX_EMPTY||!cxFiltered())) h+=cxEmptyHtml();
   else h+=tblHtml(rows,'');
   if(!rows.length){ if(!(window.CX_EMPTY||!cxFiltered())) h+='<div style="padding:56px 0;text-align:center;color:#767676">No candidates in this filter.</div>'; }
@@ -7893,7 +7906,7 @@ function setEmpty(on){ window.CX_EMPTY=!!on; selRows=[]; openMenu=''; sel=null; 
   if(sw){ sw.classList.toggle('on',!!on); sw.setAttribute('aria-checked',on?'true':'false'); } render(); }
 /* November 29, 2026: the Applied boxes fold like the lobby's (kept while the page is open); a box's tick box selects that box */
 function apFold(k){ var F=window.APF||(window.APF={}); F[k]=!F[k]; openMenu=''; render(); }
-function selBox(k){ var keys=list().filter(function(r){return k==='b'?!!r.c.invitedApplied:!r.c.invitedApplied;}).map(function(r){return r.key;});
+function selBox(k){ var keys=list().filter(function(r){return k==='db'?!!r.c.notFit:k==='da'?!r.c.notFit:k==='b'?!!r.c.invitedApplied:!r.c.invitedApplied;}).map(function(r){return r.key;});
   var all=keys.length&&keys.every(function(x){return selRows.indexOf(x)>-1;});
   if(all) selRows=selRows.filter(function(x){return keys.indexOf(x)<0;}); else keys.forEach(function(x){ if(selRows.indexOf(x)<0) selRows.push(x); });
   render(); }
@@ -7977,7 +7990,7 @@ function headHtml(c){
         +'<button onclick="CXX.toggleMenu(event);return NTXF.resumeById('+c.id+')">Download resume</button>'
       +'</span>':'')+'</span></div>'
     +'<div class="cd-pfacts">'+btn('sec','CXX.openDock('+c.id+')','Message','msg')+callBtn(c)+btn('sec','CXX.rowAct('+c.id+',&quot;View resume&quot;)','View resume','doc')
-    +'<span style="position:relative;margin-left:auto"><span class="cd-status mx-stage"><b>Stage:</b><span class="v">'+((c.stage==='sourced'&&c.invitedApplied)?'Invited':(c.stage==='declined'&&c.notFit&&!c.invDeclined)?'Not a fit':STAGEL[c.stage])+'</span></span></span></div>'
+    +'<span style="position:relative;margin-left:auto"><span class="cd-status mx-stage"><b>Stage:</b><span class="v">'+((c.stage==='sourced'&&c.invitedApplied)?'Invited':STAGEL[c.stage])+'</span></span></span></div>'
     +statusCard(c)+'</div>';
 }
 function ivTabHtml(c){
@@ -8070,7 +8083,7 @@ function profileHtml(){
     var y=x.c, when=y.invDeclined?'invite canceled':y.notFit?'marked as not a fit':x.stage==='sourced'?(y.matched||''):(x.stage==='invited'?'Not picked yet':fullM(rTime(x)).split(' · ')[0]);
     return '<div class="cd-railcard'+(y.id===sel?' on':'')+'" onclick="CXX.open_('+y.id+')">'
       +'<div class="n">'+esc(y.n)+'</div><div class="s">'+esc(y.job)+'</div>'
-      +'<div class="a">'+((x.stage==='declined'&&y.notFit&&!y.invDeclined)?'Not a fit':STAGEL[x.stage]+' &middot; '+esc(when))+'</div></div>';
+      +'<div class="a">'+STAGEL[x.stage]+' &middot; '+esc(when)+'</div></div>';
 }).join('')+'</div>';
 
   h+='<div class="cd-pfmain">'+headHtml(c);
@@ -8219,7 +8232,7 @@ function ctAct(r){
   if(st==='interviewed') return ctTwo(st,'Interviewed',w);
   if(st==='noshow') return ctTwo(st,'Couldn’t make it',w);
   if(st==='declined'&&c.invDeclined) return ctTwo(st,'Invite canceled',esc(c.invCanceledOn||''));
-  if(st==='declined'&&c.notFit) return ctTwo(st,'Marked as not a fit','');
+  if(st==='declined'&&c.notFit) return ctTwo(st,'Marked as not a fit','Applied '+esc(c.matched||''));
   if(st==='declined') return ctTwo(st,'Request declined',w);
   return ctTwo(st,STAGEL[st]||'',w);
 }
@@ -8521,7 +8534,7 @@ function unNotFit(id){ var c=get(id); if(!c||!c.sid||!window.SRC||!SRC.setSt) re
 function notFit(id){
   var c=get(id); if(!c||!c.sid||!window.SRC||!SRC.setSt) return;
   openMenu=''; SRC.setSt(c.sid,'notfit'); render();
-  toastUndo(esc(c.n)+' marked as not a fit. Nothing is sent to '+esc(c.n.split(' ')[0])+'.', function(){ SRC.setSt(c.sid,'sourced'); render(); });
+  toastUndo(esc(c.n)+' marked as not a fit and moved to Declined. Nothing is sent to '+esc(c.n.split(' ')[0])+'. <a class="src-tl" onclick="CXX.goPill(\'declined\')">View in Declined</a> &middot;', function(){ SRC.setSt(c.sid,'sourced'); render(); });
 }
 function markIv(id){ var c=get(id); if(!c) return; c.stage='interviewed'; c.iv.forEach(function(x){ if(x.k==='noshow'){ x.k='done'; x.st='Interviewed'; } }); c.act='Marked as interviewed · just now'; openMenu=''; render(); cxSaid(c,'markIv'); }
 function cxActive(){ var v=document.getElementById('view-candidates'); return !!(v&&v.classList.contains('active')); }
@@ -8620,7 +8633,7 @@ function statusCard(c){
     sub=esc(ev)+' &middot; '+(cxM(c)==='phone'?'No answer':(cxM(c)==='person'?'Did not arrive':'Did not join the interview room'))+'.';
     acts=scB('p','CXX.sched('+id+')','Schedule interview')+scB('o','CXX.markIv('+id+')','Mark as interviewed');
   } else if(st==='declined'&&c.notFit){
-    icon=ico('x'); k=c.invDeclined?'Declined':'Not a fit'; t=c.invDeclined?'Invite canceled':'Marked as not a fit'; sub=esc(ev)+(c.invDeclined&&c.invCanceledOn?' &middot; '+esc(c.invCanceledOn):'');
+    icon=ico('x'); k='Declined'; t=c.invDeclined?'Invite canceled':'Marked as not a fit'; sub=esc(ev)+(c.invDeclined&&c.invCanceledOn?' &middot; '+esc(c.invCanceledOn):'');
     acts=scB('o','CXX.unNotFit('+id+')','Move back to Applied');
   } else if(st==='declined'){
     k='Request declined'; var ago2=scAgo(c,/^You declined/);
@@ -9256,7 +9269,7 @@ document.addEventListener('click', function(e){
   var CFG = {"today":"April 5","todayIso":"2026-04-05","sender":"Dana Whitfield","company":"Northwind Co","events":{"Dallas Hiring Event":{"when":"Wednesday, April 22","date":"April 22","iso":"2026-04-22","hours":"11:00 AM and 3:00 PM CT","how":"The interview is by video.","method":"video"},"Chicago Healthcare Hiring Event":{"when":"Wednesday, May 6","date":"May 6","iso":"2026-05-06","hours":"11:00 AM and 3:00 PM CT","how":"The interview is by phone.","method":"phone"},"Houston Healthcare Event":{"when":"Wednesday, March 18","date":"March 18","iso":"2026-03-18","hours":"11:00 AM and 3:00 PM CT","how":"The interview is in person.","method":"person"}},"people":[{"id":"s1","n":"Jude Wexler","j":"Registered Nurse","l":"Arlington, TX","m":"March 24","e":"Dallas Hiring Event"},{"id":"s2","n":"Vera Dalton","j":"Registered Nurse","l":"Richardson, TX","m":"March 25","e":"Dallas Hiring Event"},{"id":"s3","n":"Erin Quarles","j":"Medical Assistant","l":"Dallas, TX","m":"March 26","e":"Dallas Hiring Event"},{"id":"s4","n":"Simone Rowland","j":"Registered Nurse","l":"Richardson, TX","m":"March 26","e":"Dallas Hiring Event"},{"id":"s5","n":"Wendell Tucker","j":"Registered Nurse","l":"Grand Prairie, TX","m":"March 27","e":"Dallas Hiring Event"},{"id":"s6","n":"Yvonne Pope","j":"Medical Assistant","l":"Arlington, TX","m":"March 27","e":"Dallas Hiring Event"},{"id":"s7","n":"Carmen Fairbanks","j":"Registered Nurse","l":"Mesquite, TX","m":"March 30","e":"Dallas Hiring Event"},{"id":"s8","n":"Quentin Irwin","j":"Medical Assistant","l":"Dallas, TX","m":"March 31","e":"Dallas Hiring Event"},{"id":"s9","n":"Felix Talley","j":"Medical Assistant","l":"Mesquite, TX","m":"April 1","e":"Dallas Hiring Event"},{"id":"s10","n":"Terrell McCall","j":"Medical Assistant","l":"Dallas, TX","m":"April 1","e":"Dallas Hiring Event"},{"id":"s11","n":"Hazel Langford","j":"Medical Assistant","l":"Garland, TX","m":"April 3","e":"Dallas Hiring Event"},{"id":"s12","n":"Joelle Benson","j":"Registered Nurse","l":"Mesquite, TX","m":"April 3","e":"Dallas Hiring Event"},{"id":"s13","n":"Maeve Pope","j":"Medical Assistant","l":"Richardson, TX","m":"April 3","e":"Dallas Hiring Event"},{"id":"s14","n":"Nolan Kirby","j":"Registered Nurse","l":"Dallas, TX","m":"April 3","e":"Dallas Hiring Event"},{"id":"s15","n":"Wyatt Upton","j":"Registered Nurse","l":"Skokie, IL","m":"March 24","e":"Chicago Healthcare Hiring Event"},{"id":"s16","n":"Bryce Hale","j":"Licensed Practical Nurse","l":"Chicago, IL","m":"March 25","e":"Chicago Healthcare Hiring Event"},{"id":"s17","n":"Theo Gaines","j":"Licensed Practical Nurse","l":"Skokie, IL","m":"March 25","e":"Chicago Healthcare Hiring Event"},{"id":"s18","n":"Heath Whitley","j":"Licensed Practical Nurse","l":"Evanston, IL","m":"March 26","e":"Chicago Healthcare Hiring Event"},{"id":"s19","n":"Opal Lyons","j":"Registered Nurse","l":"Chicago, IL","m":"March 26","e":"Chicago Healthcare Hiring Event"},{"id":"s20","n":"Felix McCall","j":"Registered Nurse","l":"Cicero, IL","m":"March 27","e":"Chicago Healthcare Hiring Event"},{"id":"s21","n":"Preston Fairbanks","j":"Licensed Practical Nurse","l":"Evanston, IL","m":"March 27","e":"Chicago Healthcare Hiring Event"},{"id":"s22","n":"Vera Sutton","j":"Licensed Practical Nurse","l":"Evanston, IL","m":"March 27","e":"Chicago Healthcare Hiring Event"},{"id":"s23","n":"Jalen Stanton","j":"Registered Nurse","l":"Skokie, IL","m":"April 1","e":"Chicago Healthcare Hiring Event"},{"id":"s24","n":"Vera Paxton","j":"Registered Nurse","l":"Skokie, IL","m":"April 1","e":"Chicago Healthcare Hiring Event"},{"id":"s25","n":"Jasper Crowley","j":"Registered Nurse","l":"Katy, TX","m":"March 9","e":"Houston Healthcare Event"},{"id":"s26","n":"Rhea Fletcher","j":"Registered Nurse","l":"Houston, TX","m":"March 9","e":"Houston Healthcare Event"},{"id":"s27","n":"Nora Vickers","j":"Medical Assistant","l":"Houston, TX","m":"March 11","e":"Houston Healthcare Event"},{"id":"s28","n":"Zane Holloway","j":"Medical Assistant","l":"Baytown, TX","m":"March 11","e":"Houston Healthcare Event"}],"page":"dashboard"};
   var PAGE = CFG.page, ALL = 'All hiring events';
   var P = CFG.people, EV = CFG.events, S = { showAll: false, base: null };
-  P.forEach(function(p){ p.st = 'sourced'; });
+  P.forEach(function(p){ p.st = p.id === 's14' ? 'notfit' : 'sourced'; });   /* December 4, 2026: Nolan Kirby starts out marked as not a fit, so Declined shows both boxes (sample data) */
   var I = {
     person: '<svg viewBox="0 0 24 24" fill="none" stroke="#595959" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;flex-shrink:0;"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
     plane: '<svg viewBox="0 0 24 24" fill="none" stroke="#0044B3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;flex-shrink:0;"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>',
@@ -10359,7 +10372,8 @@ document.addEventListener('click', function(e){
     notFit: function(id){
       var p = get(id); if (!p) return;
       X.menu = null; p.st = 'notfit'; sxRender(); changed();
-      undoToast(esc(p.n) + ' marked as not a fit. Nothing is sent to ' + esc(first(p.n)) + '.', function(){ p.st = 'sourced'; });
+      undoToast(esc(p.n) + ' marked as not a fit and moved to Declined on the Candidates page. Nothing is sent to ' + esc(first(p.n)) + '.'
+        + (PAGE === 'dashboard' ? ' <a class="src-tl" onclick="showView(\'candidates\');CXX.goPill(\'declined\')">View in Declined</a> &middot;' : ''), function(){ p.st = 'sourced'; });
     },
     more: function(){ S.showAll = !S.showAll; redraw(); },
     go: go,
@@ -10733,7 +10747,7 @@ body #view-candidates #cxRoot .cd-tab.on .ct{color:#fff;opacity:.8}
   var OPT=2;
   var CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
   /* 'stopped' when the path ended (Couldn't make it, Declined), 'plain' for every other status */
-  function tone(s){ return /^(Couldn.t make it|Declined|Not a fit)$/.test(s)?'stopped':'plain'; }
+  function tone(s){ return /^(Couldn.t make it|Declined)$/.test(s)?'stopped':'plain'; }
   function stageOf(){ var v=document.querySelector('#cxRoot .cd-status .v'); return v?v.textContent.trim():''; }
   /* how the person came in (Scott, November 24, 2026: "not every candidate applied. Some are matched and some applied"):
      an applicant is someone from the Applied list (they applied to the job); everyone else was matched to the job by us */
@@ -10743,7 +10757,7 @@ body #view-candidates #cxRoot .cd-tab.on .ct{color:#fff;opacity:.8}
      The second step always names the stage the person is in when that stage is Invited or Requested. */
   function steps(st,ap){
     var two=st==='Invited'?'Invited':'Requested', L=[ap?'Applied':'Matched',two,'Scheduled','Interviewed'], cur={Applied:0,Invited:1,Requested:1,Scheduled:2,Interviewed:3}[st];
-    if(st==='Declined'||st==='Not a fit'){ if(ap){ L[1]=st; cur=1; } else { L[2]=st; cur=2; } }      /* an applicant marked not a fit was never invited */
+    if(st==='Declined'){ if(ap){ L[1]='Declined'; cur=1; } else { L[2]='Declined'; cur=2; } }      /* an applicant marked not a fit was never invited */
     if(/^Couldn.t make it$/.test(st)){ L[3]=st; cur=3; }
     if(cur===undefined) cur=0;
     return '<ol class="cdx-steps tone-'+tone(st)+'" aria-label="Stage: '+st+'">'+L.map(function(l,i){ var k=i<cur?'done':(i===cur?'cur':'');
@@ -11909,7 +11923,7 @@ body #view-candidates .tn-tip .mx-ptck input{width:14px;height:14px}
     ['scheduled', 'Scheduled', 'Candidates with confirmed scheduled interviews.'],
     ['interviewed', 'Interviewed', 'Candidates you’ve interviewed.'],
     ['noshow', 'Couldn’t make it', 'Candidates who couldn’t make their interview.'],
-    ['declined', 'Declined', 'Candidates you declined.']
+    ['declined', 'Declined', 'Candidates you declined or marked as not a fit.']
   ];
   var i = 0, ov = null, wel = null, keyOn = false;
   function sw(){ return document.getElementById('ctrSw'); }
@@ -11973,6 +11987,7 @@ body #view-candidates .tn-tip .mx-ptck input{width:14px;height:14px}
     draw();
   }
   function welcome(){
+    if (!ov && !wel && !ready() && window.CXX && CXX.closeP && document.querySelector('#cxRoot .cd-status')) { try { CXX.closeP(); } catch (e) {} }   /* back to the list from a person's page */
     if (ov || wel || !ready()) return false;
     window.__ctrOn = 1; swSet(true); listen();
     wel = document.createElement('div'); wel.id = 'ctrWel'; wel.className = 'ctr-wel';
@@ -12017,5 +12032,9 @@ body #view-candidates .tn-tip .mx-ptck input{width:14px;height:14px}
 .ctr-wel .ctr-wgo:hover{background:#003399;border-color:#003399}
 .ctr-wel .ctr-wb:focus-visible{outline:2px solid #0044B3;outline-offset:2px}
 </style>
-<script>/* December 4, 2026: Declined holds only declined requests (Scott) */</script>
+<style id="declined-two-boxes-css">
+/* December 4, 2026: the tables inside the boxes (Applied and Declined) fit the box in narrower windows instead of running
+   past its edge (the list's 930 px minimum is meant for the full width, not for a box with its own padding) */
+body #view-candidates .ap-box .cx-tbl.mx-tbl.lx-tbl{min-width:0}
+</style>
 </body></html>
