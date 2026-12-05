@@ -7651,7 +7651,7 @@ function listHtml(){
   var h='<div class="cx-titlerow"><div><span class="cx-titlewrap"><span class="cx-title cx-plain">Candidates</span>'
     +'</span></div>'
     /* December 5, 2026 (Scott, Option 1): "Take the tour" starts the tour again (not in the empty state: the tour needs candidates to point at) */
-    +(window.CX_EMPTY?'':'<button type="button" class="cx-tourlink" onclick="CTLINK()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z" fill="currentColor" stroke="none"/></svg><span>Take the tour</span></button>')
+    +(window.CX_EMPTY?'':'<button type="button" class="cx-tourlink" onclick="CTLINK()"><span>Take the tour</span></button>')
     +'</div>';
 
   h+='<div class="cx-pills mx-pills tb3">'+PILLS.map(function(p){
@@ -12039,7 +12039,7 @@ body #view-candidates .tn-tip .mx-ptck input{width:14px;height:14px}
     wel = document.createElement('div'); wel.id = 'ctrWel'; wel.className = 'ctr-wel';
     wel.innerHTML = '<div class="ctr-wbx" role="dialog" aria-modal="true" aria-labelledby="ctrWt" aria-describedby="ctrWp" tabindex="-1">'
       + '<h2 class="ctr-wt" id="ctrWt">Welcome to the new Candidates page</h2>'
-      + '<p class="ctr-wp" id="ctrWp">See every candidate who applied to your jobs, with a tab for each step.</p>'
+      + '<p class="ctr-wp" id="ctrWp">Manage all your candidates in one place. Accept or decline interview requests, schedule interviews with applicants, and keep track of every interview.</p>'
       + '<div class="ctr-wf"><button type="button" class="ctr-wb ctr-wsk">Skip</button><button type="button" class="ctr-wb ctr-wgo">Take the tour</button></div></div>';
     document.body.appendChild(wel);
     wel.querySelector('.ctr-wsk').onclick = end;
@@ -12103,11 +12103,16 @@ body #view-candidates .ap-box .cx-tbl.mx-tbl.lx-tbl{min-width:0}
 #view-candidates .cx-tourlink:focus-visible{outline:2px solid #0044B3;outline-offset:2px}
 </style>
 <script id="candidates-tour-link-js">
-/* December 5, 2026: the Take the tour link opens the tour at step 1 (no welcome window) */
+/* December 5, 2026 (Scott: "When they click that, it should start with the pop-up, welcome to the new candidates page, and
+   then start the tour"): the Take the tour link opens the welcome window first; its Take the tour starts the steps */
 window.CTLINK = function(){
-  if (!window.CTOUR || !CTOUR.steps) return;
-  CTOUR.steps();
-  if (document.getElementById('ctrOv')) window.__ctrBack = '#view-candidates .cx-tourlink';
+  if (!window.CTOUR || !CTOUR.start) return;
+  CTOUR.start();
+  if (document.getElementById('ctrWel') || document.getElementById('ctrOv')) window.__ctrBack = '#view-candidates .cx-tourlink';
 };
 </script>
+<style id="candidates-tour-welcome-words-css">
+/* December 5, 2026: the welcome window's longer line wraps into even lines */
+.ctr-wel .ctr-wp{text-wrap:balance}
+</style>
 </body></html>
