@@ -11933,20 +11933,44 @@ body #view-candidates .tn-tip .mx-ptck input{width:14px;height:14px}
     ['scheduled', 'Scheduled', 'Candidates with confirmed scheduled interviews.'],
     ['interviewed', 'Interviewed', 'Candidates you’ve interviewed.'],
     ['noshow', 'Couldn’t make it', 'Candidates who couldn’t make their interview.'],
-    ['declined', 'Declined', 'Candidates you declined or marked as not a fit.']
+    ['declined', 'Declined', 'Candidates you declined or marked as not a fit.'],
+    /* December 5, 2026 (Scott, green light): three more steps, from the list into a candidate's page */
+    ['sourced', 'A candidate’s name', 'Click a candidate’s name to see their details.', 'name'],
+    ['sourced', 'Schedule interview', 'Click Schedule interview to send interview times. The candidate picks the one that works for them.', 'sched'],
+    ['sourced', 'The candidate’s tabs', 'See their application, interview details, activity and notes on these tabs.', 'tabs']
   ];
+  function pageOpen(){ return !!document.querySelector('#cxRoot .cd-pfmain'); }
+  function firstName(){
+    /* the first applicant awaiting an invite; opens their box if it was folded */
+    if (window.APF && APF.a && window.CXX && CXX.apFold && document.querySelector('#view-candidates .ap-box')) CXX.apFold('a');
+    return document.querySelector('#view-candidates .ap-box tbody tr .cx-name') || document.querySelector('#view-candidates tbody tr .cx-name');
+  }
+  function targets(){
+    var k = STEPS[i][3];
+    if (k === 'name') { var b = firstName(); return b ? [b] : []; }
+    if (k === 'sched') {
+      var s = [].filter.call(document.querySelectorAll('#cxRoot .cd-pfacts button'), function(e){ return e.textContent.trim() === 'Schedule interview'; });
+      return s.length ? s : [].slice.call(document.querySelectorAll('#cxRoot .cd-pfacts > *'));
+    }
+    if (k === 'tabs') return [].slice.call(document.querySelectorAll('#cxRoot .cd-tabs .cd-tab'));
+    var t = tabs()[i]; return t ? [t] : [];
+  }
   var i = 0, ov = null, wel = null, keyOn = false;
   function sw(){ return document.getElementById('ctrSw'); }
   function swSet(on){ var s = sw(); if (!s) return; s.classList.toggle('on', !!on); s.setAttribute('aria-checked', on ? 'true' : 'false'); }
   function tabs(){ return document.querySelectorAll('#view-candidates .cx-pill'); }
   function place(){
     if (!ov) return;
-    var t = tabs()[i]; if (!t) return;
-    var r = t.getBoundingClientRect(), p = 6;
+    var T = targets(); if (!T.length) return;
+    var R = T.map(function(e){ return e.getBoundingClientRect(); }), p = 6, k = STEPS[i][3];
+    var r = { left: Math.min.apply(null, R.map(function(x){ return x.left; })), top: Math.min.apply(null, R.map(function(x){ return x.top; })),
+              right: Math.max.apply(null, R.map(function(x){ return x.right; })), bottom: Math.max.apply(null, R.map(function(x){ return x.bottom; })) };
+    r.width = r.right - r.left; r.height = r.bottom - r.top;
     [ov.querySelector('.ctr-spot'), ov.querySelector('.ctr-ring')].forEach(function(e){
       e.style.left = (r.left - p) + 'px'; e.style.top = (r.top - p) + 'px';
-      e.style.width = (r.width + 2 * p) + 'px'; e.style.height = (r.height + 2 * p) + 'px'; });
-    var tip = ov.querySelector('.ctr-tip'), w = tip.offsetWidth, mid = r.left + r.width / 2;
+      e.style.width = (r.width + 2 * p) + 'px'; e.style.height = (r.height + 2 * p) + 'px';
+      e.style.borderRadius = k ? '10px' : ''; });
+    var tip = ov.querySelector('.ctr-tip'), w = tip.offsetWidth, mid = r.left + (k ? Math.min(r.width, 160) : r.width) / 2;
     var left = Math.max(16, Math.min(mid - 70, window.innerWidth - w - 16));
     tip.style.left = left + 'px'; tip.style.top = (r.bottom + p + 14) + 'px';
     tip.style.setProperty('--ax', Math.max(16, Math.min(w - 32, mid - left - 8)) + 'px');
@@ -11954,14 +11978,21 @@ body #view-candidates .tn-tip .mx-ptck input{width:14px;height:14px}
   function draw(){
     var s = STEPS[i], last = i === STEPS.length - 1;
     window.__ctrOn = 1;
-    try { CXX.setPill(s[0]); } catch (e) { if (window.console) console.error('Candidates tour', e); }
+    try {
+      if (s[3] === 'sched' || s[3] === 'tabs') {
+        if (!pageOpen()) { CXX.setPill(s[0]); var nb = firstName(); if (nb) nb.click(); }
+      } else {
+        if (pageOpen()) CXX.closeP();
+        CXX.setPill(s[0]);
+      }
+    } catch (e) { if (window.console) console.error('Candidates tour', e); }
     window.scrollTo(0, 0);
     ov.querySelector('.ctr-n').textContent = (i + 1) + ' of ' + STEPS.length;
     ov.querySelector('.ctr-tip').setAttribute('aria-label', 'Candidates page tour: ' + s[1]);
     ov.querySelector('.ctr-p').textContent = s[2];
     ov.querySelector('.ctr-back').style.display = i ? '' : 'none';
     ov.querySelector('.ctr-next').textContent = last ? 'Done' : 'Next';
-    place();
+    place(); setTimeout(place, 150); setTimeout(place, 500);
     try { ov.querySelector('.ctr-tip').focus({ preventScroll: true }); } catch (e) {}
   }
   function key(e){ if ((ov || wel) && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(); } }
@@ -11972,7 +12003,7 @@ body #view-candidates .tn-tip .mx-ptck input{width:14px;height:14px}
     if (ov) { ov.remove(); ov = null; }
     if (keyOn) { document.removeEventListener('keydown', key, true); keyOn = false; }
     window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true);
-    if (had) { try { CXX.setPill(''); } catch (e) {} window.scrollTo(0, 0); }
+    if (had) { try { if (pageOpen()) CXX.closeP(); CXX.setPill(''); } catch (e) {} window.scrollTo(0, 0); }
     window.__ctrOn = 0; swSet(false);
   }
   function ready(){
