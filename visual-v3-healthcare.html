@@ -7699,12 +7699,13 @@ function listHtml(){
      invited, only the first box shows. Every other tab keeps one plain list. */
   function tblHtml(set,box){
     var on=box?(set.length&&set.every(function(r){return selRows.indexOf(r.key)>-1;})):(selRows.length&&selRows.length===rows.length);
-    var t='<div class="cx-scroll"><table class="cx-tbl mx-tbl lx-tbl ct-tbl'+(noT?' ct-nt':'')+'"><colgroup><col class="l1"><col class="l2"><col class="l3"><col class="l4"><col class="l5">'+(noT?'':'<col class="l6">')+'<col class="l7"><col class="l8"></colgroup>'
-      +'<thead><tr><th><span class="cx-cb'+(on?' on':'')+'" onclick="CXX.'+(box?'selBox(\''+box+'\')':(selRows.length===rows.length?'clearSel()':'selAll()'))+'">'+ico('tick')+'</span></th><th>Candidate</th><th>Job</th><th>Activity</th><th>Notes</th>'+(noT?'':'<th>'+ctHead()+'</th>')+'<th class="ct-ah">Actions</th><th></th></tr></thead><tbody>';
+    var allT=(pill===''&&!box);   /* All (December 5, 2026): Stage in place of Activity, no Actions column */
+    var t='<div class="cx-scroll"><table class="cx-tbl mx-tbl lx-tbl ct-tbl'+(noT?' ct-nt':'')+(allT?' ct-all':'')+'"><colgroup><col class="l1"><col class="l2"><col class="l3"><col class="l4"><col class="l5">'+(noT?'':'<col class="l6">')+(allT?'':'<col class="l7">')+'<col class="l8"></colgroup>'
+      +'<thead><tr><th><span class="cx-cb'+(on?' on':'')+'" onclick="CXX.'+(box?'selBox(\''+box+'\')':(selRows.length===rows.length?'clearSel()':'selAll()'))+'">'+ico('tick')+'</span></th><th>Candidate</th><th>Job</th><th>'+(allT?'Stage':'Activity')+'</th><th>Notes</th>'+(noT?'':'<th>'+ctHead()+'</th>')+(allT?'':'<th class="ct-ah">Actions</th>')+'<th></th></tr></thead><tbody>';
     set.forEach(function(r){
       var c=r.c;
       t+='<tr><td><span class="cx-cb'+(selRows.indexOf(r.key)>-1?' on':'')+'" onclick="CXX.togSel(\''+r.key+'\')">'+ico('tick')+'</span></td>'
-        +'<td>'+ctWho(r)+'</td><td>'+ctSecond(r)+'</td><td>'+ctAct(r)+'</td><td>'+noteCell(c)+'</td>'+(noT?'':'<td>'+ctTime(r)+'</td>')+ctActs(r)+'</tr>';
+        +'<td>'+ctWho(r)+'</td><td>'+ctSecond(r)+'</td><td>'+(allT?ctStage(r):ctAct(r))+'</td><td>'+noteCell(c)+'</td>'+(noT?'':'<td>'+ctTime(r)+'</td>')+ctActs(r)+'</tr>';
     });
     if(box&&!set.length) t+='<tr class="ap-none"><td colspan="'+(noT?7:8)+'">No candidates awaiting your invite.</td></tr>';
     return t+'</tbody></table></div>';
@@ -8239,6 +8240,20 @@ function ctAct(r){
   if(st==='declined') return ctTwo(st,'Request declined',w);
   return ctTwo(st,STAGEL[st]||'',w);
 }
+/* All (Scott, December 5, 2026, Loom "Streamlining Candidate Actions for Stage Visibility", then "Option 1"): the step each
+   candidate is at, in the tabs' own words, with a dot in the step's color; a second line only where it adds something */
+function ctStage(r){
+  var c=r.c, st=r.stage, sub='', wy=false;
+  if(st==='sourced'&&c.invitedApplied) sub='Invited, waiting on '+esc(c.n.split(' ')[0]);
+  else if(st==='sourced') sub=esc(c.matched||'');
+  else if(st==='invited'){ var sm=(window.SRC&&SRC.summary)?SRC.summary(c.sid):null; sub=(sm&&sm.auto)?'Invited automatically':'Invited'; }
+  else if(st==='requested'&&c.prop) sub='Waiting on the candidate';
+  else if(st==='requested'){ var a=ctAge(c); sub='Waiting on you'+(a?' · '+esc(a):''); wy=true; }
+  else if(st==='interviewed'&&/needs a rating/i.test(lxWhen(r)||'')) sub='Needs a rating';
+  else if(st==='declined') sub=c.invDeclined?'Invite canceled':(c.notFit?'Marked as not a fit':'Request declined');
+  return '<div class="ct-st st-'+st+'"><span class="ct-sd" aria-hidden="true"></span>'+((st==='invited'?'Applied':STAGEL[st])||'')+'</div>'
+    +(sub?'<div class="ct-a2'+(wy?' ct-wy':'')+'">'+sub+'</div>':'');
+}
 /* the time: on every tab, the date and the time only (Scott, November 27: "this would just say the date and the time ...
    not the name of the hiring event, and not the type of interview"); a person with no time yet (Applied, Invited) shows
    nothing there ("where we have the line, let's get rid of that, we don't want the line"). The event name sits under the
@@ -8268,6 +8283,13 @@ function ctActs(r){
   else if(st==='noshow') it=[VD,['Mark as interviewed','CXX.markIv('+id+')'],['Schedule interview','CXX.sched('+id+')'],SM];
   else if(st==='declined') it=[VD,c.notFit?['Move back to Applied','CXX.unNotFit('+id+')']:['Accept','CXX.reAccept('+id+')'],SM];
   else it=[VD,SM];
+  if(pill===''){   /* All (December 5, 2026): no Actions column; the line's own actions sit in the three dots */
+    if(st==='requested'&&!c.prop) it=[['Accept','CXX.accept('+id+')'],['Reschedule','CXX.sched('+id+')'],['Decline','CXX.decline('+id+')',1],VD,SM];
+    else if(st==='sourced'&&c.invitedApplied) it=[VD,SM,['Cancel invite','CXX.cancelProp('+id+')',1]];
+    else if(st==='invited') it=[VD,SM,['Cancel invite','CXX.srcCancel('+id+')',1]];
+    else if(st==='sourced') it=[VD,['Schedule interview','CXX.sched('+id+')']].concat(it.slice(1));
+    return '<td class="ct-dc"><div class="mx-acts">'+mxMenu(c,it)+'</div></td>';
+  }
   return '<td class="ct-ac">'+(pre?'<div class="ct-ctl">'+pre+under+'</div>':'')+'</td><td class="ct-dc"><div class="mx-acts">'+mxMenu(c,it)+'</div></td>';
 }
 function lxMenu(r){
@@ -8504,7 +8526,7 @@ function mxWhen(r){
 function mxMenu(c,items){
   var k='mx'+c.id;
   return '<span class="rmw"><button class="mx-dots" onclick="CXX.om(event,\''+k+'\')" title="More actions">'+ico('dots')+'</button>'
-    +(openMenu===k?'<span class="cx-menu mx-rmenu" onclick="event.stopPropagation()">'+items.map(function(x){
+    +(openMenu===k?'<span class="cx-menu mx-rmenu" data-ia="1" onclick="event.stopPropagation()">'+items.map(function(x){
         return '<button'+(x[2]?' class="dgr"':'')+' onclick="CXX.om(event,\''+k+'\');'+x[1]+'">'+x[0]+'</button>';}).join('')+'</span>':'')+'</span>';
 }
 /* each stage's own actions, the ones the app already uses */
@@ -12125,5 +12147,23 @@ window.CTLINK = function(){
 #view-interviews .iv2-tbl.iv2-up col.ia-act{width:18.5%!important}
 #view-interviews .iv2-tbl.iv2-up col.u2{width:22.7%!important}
 #view-interviews .iv2-tbl.iv2-up col.u6{width:7.5%!important}
+</style>
+<style id="candidates-all-stage-css">
+/* December 5, 2026 (Scott, Option 1): the All tab's Stage column (the step's dot and the tab's name, a second line only where it
+   adds something) and no Actions column; its room goes to Candidate, Job and Stage */
+body #view-candidates .ct-tbl .ct-st{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#2d2d2d;white-space:nowrap;line-height:1.4}
+body #view-candidates .ct-tbl .ct-sd{width:9px;height:9px;border-radius:50%;flex:0 0 9px;background:#767676}
+body #view-candidates .ct-tbl .ct-st.st-requested .ct-sd{background:#E8970C}
+body #view-candidates .ct-tbl .ct-st.st-scheduled .ct-sd{background:#0044B3}
+body #view-candidates .ct-tbl .ct-st.st-interviewed .ct-sd{background:#16A34A}
+body #view-candidates .ct-tbl .ct-st.st-noshow .ct-sd{background:#C2410C}
+body #view-candidates .ct-tbl .ct-st.st-declined .ct-sd{background:#991B1B}
+body #view-candidates .ct-tbl .ct-st + .ct-a2{margin-top:4px}
+body #view-candidates .ct-tbl .ct-a2.ct-wy{color:#B45309;font-weight:600}
+body #view-candidates .lx-tbl.ct-tbl.ct-all col.l2{width:23%!important}
+body #view-candidates .lx-tbl.ct-tbl.ct-all col.l3{width:20%!important}
+body #view-candidates .lx-tbl.ct-tbl.ct-all col.l4{width:17%!important}
+body #view-candidates .lx-tbl.ct-tbl.ct-all col.l5{width:12%!important}
+body #view-candidates .lx-tbl.ct-tbl.ct-all col.l6{width:17%!important}
 </style>
 </body></html>
