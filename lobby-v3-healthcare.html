@@ -10073,6 +10073,28 @@ window.addEventListener('load',function(){ setTimeout(function(){
   function tabT(k){ return function(){ var t = tabEl(k); return vis(t) ? [t] : []; }; }
   function acceptDecline(){ var g = qa('#panel-notyet .pending-actions .ia-ig').filter(vis)[0]; if (!g) return [];
     return [g.querySelector('.ia-wb.ok'), g.querySelector('.ia-wb.no')].filter(vis); }
+  function both(a, b){ return function(){ var T = [first(a), first(b)].filter(Boolean); if (T.length === 2) T.two = true; return T; }; }
+  function twoPlaces(T){ return !!T.two && T.length === 2; }
+  function whoHow(){ var row = qa('#panel-interviewed tbody tr').filter(vis)[0]; if (!row) return [];
+    var th = qa('#panel-interviewed thead th.lx-ivr').filter(vis)[0];
+    return [th, row.querySelector('td.lx-ivr'), row.querySelector('.fbp-btn')].filter(vis); }
+  /* a step that lights two places: the page dims around both (an SVG mask), the second place gets its own ring */
+  function second(r2, r, p){
+    var d = ov.querySelector('.lt-dim'), g = ov.querySelector('.lt-ring2'), sp = ov.querySelector('.ctr-spot');
+    if (!r2) { if (d) d.style.display = 'none'; if (g) g.style.display = 'none'; sp.classList.remove('lt-nodim'); return; }
+    if (!d) {
+      d = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); d.setAttribute('class', 'lt-dim'); d.setAttribute('aria-hidden', 'true');
+      d.innerHTML = '<defs><mask id="ltDimMask"><rect width="100%" height="100%" fill="#fff"/><rect class="lt-h1" rx="10" fill="#000"/><rect class="lt-h2" rx="10" fill="#000"/></mask></defs>'
+        + '<rect width="100%" height="100%" fill="#2d2d2d" fill-opacity=".55" mask="url(#ltDimMask)"/>';
+      ov.insertBefore(d, ov.firstChild);
+      g = document.createElement('div'); g.className = 'ctr-ring lt-ring2'; ov.insertBefore(g, ov.querySelector('.ctr-tip'));
+    }
+    function hole(e, q){ e.setAttribute('x', q.left - p); e.setAttribute('y', q.top - p); e.setAttribute('width', q.width + 2 * p); e.setAttribute('height', q.height + 2 * p); }
+    hole(d.querySelector('.lt-h1'), r); hole(d.querySelector('.lt-h2'), r2);
+    g.style.left = (r2.left - p) + 'px'; g.style.top = (r2.top - p) + 'px';
+    g.style.width = (r2.width + 2 * p) + 'px'; g.style.height = (r2.height + 2 * p) + 'px'; g.style.borderRadius = '10px';
+    d.style.display = ''; g.style.display = ''; sp.classList.add('lt-nodim');
+  }
   /* the interview screen, in the frame shown over the lobby */
   function idoc(){ try { return (ifr && ifrReady) ? ifr.contentDocument : null; } catch (e) { return null; } }
   function iv(sels){ return function(){ var d = idoc(); if (!d) return [];
@@ -10089,21 +10111,21 @@ window.addEventListener('load',function(){ setTimeout(function(){
   function lock(on){ document.documentElement.classList.toggle('lt-lock', !!on); }   /* no scrolling while the tour is open */
 
   var BEFORE = [
-    ['active', 'notyet', tabT('notyet'), 'Leading up to the event, interview requests land in Not yet interviewed.'],
-    ['active', 'notyet', acceptDecline, 'Accept or decline each request. Accepted candidates move to your upcoming interviews. Declined candidates move to declined on your Candidates page.'],
-    ['active', 'notyet', one('#panel-notyet a.lb-name'), 'Click a candidate’s name to see their details.']
+    ['active', 'notyet', tabT('notyet'), 'Leading up to the event, interview requests land in the Not yet interviewed room.'],
+    ['active', 'notyet', acceptDecline, 'Accept or decline each request. Accepted candidates move to Candidates with upcoming interviews, below. Declined candidates move to the Declined tab on your candidates page.'],
+    ['active', 'notyet', one('#panel-notyet a.lb-name'), 'Click a candidate’s name to view their resume and details.']
   ];
   var FEEDBACK = ['live', 'interviewed', one('#panel-interviewed .fbp-btn'), 'Mark each candidate Yes, No or Maybe. Then you’re back on Waiting to interview for your next one.'];
   var AFTER = ['ended', 'summary', one('a[onclick*="switchToEndedTab(\'interviewed-ended\')"]'), 'After the event, see who you interviewed, their feedback and notes, and follow up.'];
   var BY = {
     video: BEFORE.concat([
-      ['live', 'waiting', one('button[onclick*="setUserStatus(\'online\')"]'), 'When the event goes live, you start as Away. Click Start interviewing when you’re ready.', 'away'],
-      ['live', 'waiting', one('#statusBtn'), 'Or switch Your status to Available here. Switch back to Away when you take a break.', 'online'],
-      ['live', 'waiting', header('Waiting rooms'), 'Candidates stay in Not yet interviewed until they log in for their interview. Then they wait in a waiting room.', 'online'],
-      ['live', 'waiting', one('#panel-waiting .start-interview-btn'), 'When it’s their turn, they move to an interview room. Any available interviewer can click Start interview.', 'online'],
-      ['iv', 'room', iv(['.iv-end-wrap', '#notesPanelBtn', '#resumePanelBtn', '#chatPanelBtn']), 'In the interview, AI takes notes if they’re on. You can also view the candidate’s resume and chat with them. Click End when you’re done.'],
+      ['live', 'waiting', both('button[onclick*="setUserStatus(\'online\')"]', '#statusBtn'), 'When the event goes live, you start as away. Click Start interviewing when you’re ready, or switch your status to available here. Switch back to away when you take a break.', 'away'],
+      ['live', 'waiting', header('Waiting rooms'), 'Once candidates log in for their scheduled interview, they move to the Waiting to interview room and show up under Waiting rooms.', 'online'],
+      ['live', 'waiting', one('#panel-waiting .start-interview-btn'), 'When it’s time for their interview, they show up under Interview rooms, where any available interviewer can click Start interview.', 'online'],
+      ['iv', 'room', iv(['.iv-end-wrap', '#notesPanelBtn', '#resumePanelBtn', '#chatPanelBtn']), 'In the interview, AI takes notes if you have AI notes on. If not, you can take your own notes. You can also view the candidate’s resume and chat with them. Click End when you’re done.'],
       ['iv', 'finished', iv(['#endModal .end-modal']), 'Yes marks the candidate as interviewed. No puts them back at the front of the line, so you can join again.'],
-      ['iv', 'recommend', iv(['#recModal .rec-modal']), 'Mark the candidate Yes, Maybe or No, add any notes, and click Done. Then rate the call, and you’re back on Waiting to interview for your next interview.']
+      ['iv', 'recommend', iv(['#recModal .rec-modal']), 'Mark the candidate Yes, Maybe or No, add any notes, and click Done. Then rate the call.'],
+      ['live', 'interviewed', whoHow, 'The candidate moves to the Interviewed room, where you can see who interviewed them and how they were marked. Then you’re back in the Waiting to interview room to join your next interview.', 'online']
     ]),
     person: BEFORE.concat([
       ['active', 'notyet', function(){ var a = qa('.jm-line a').filter(function(e){ return vis(e) && e.textContent.trim() === 'Check-in QR code'; })[0]; return a ? [a] : []; },
@@ -10167,7 +10189,7 @@ window.addEventListener('load',function(){ setTimeout(function(){
   function scrollFor(T){
     var y = 0, cur = window.pageYOffset;
     if (T.length) {
-      var r = rect(T), top = r.top + cur, bottom = r.bottom + cur, vh = window.innerHeight, th = ov.querySelector('.ctr-tip').offsetHeight + 26;
+      var r = rect(twoPlaces(T) ? [T[0]] : T), top = r.top + cur, bottom = r.bottom + cur, vh = window.innerHeight, th = ov.querySelector('.ctr-tip').offsetHeight + 26;
       if (!(bottom + th <= vh - 8 || (bottom <= vh - 8 && top - th >= 8))) y = Math.max(0, top - 120);
     }
     if (Math.abs(y - cur) < 2) return;
@@ -10185,7 +10207,8 @@ window.addEventListener('load',function(){ setTimeout(function(){
   function place(){
     if (!ov) return;
     var T = STEPS[i][2](); if (!T.length) return;
-    var r = rect(T), p = 6;
+    var two = twoPlaces(T), r = rect(two ? [T[0]] : T), p = 6;
+    second(two ? rect([T[1]]) : null, r, p);
     [ov.querySelector('.ctr-spot'), ov.querySelector('.ctr-ring')].forEach(function(e){
       e.style.left = (r.left - p) + 'px'; e.style.top = (r.top - p) + 'px';
       e.style.width = (r.width + 2 * p) + 'px'; e.style.height = (r.height + 2 * p) + 'px'; e.style.borderRadius = '10px'; });
@@ -10320,6 +10343,14 @@ html.lt-lock .dev-toggle-corner{z-index:auto!important}
 /* a box beside the lit part points at it from the side */
 #ctrOv .ctr-tip.lt-side::before{top:var(--ay,24px);left:-8px;border-radius:0 0 0 3px}
 #ctrOv .ctr-tip.lt-side.lt-side-l::before{left:auto;right:-8px;border-radius:0 3px 0 0}
+</style>
+<style id="lobby-tour-round5-css">
+/* December 5, 2026, round 5 (Scott: "Yes, join steps 4 and 5"): a step that lights two places (Start interviewing and Your
+   status) dims the page around both through an SVG mask, and the second place has its own ring */
+#ctrOv .lt-dim{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none}
+#ctrOv .ctr-spot.lt-nodim{box-shadow:none!important}
+#ctrOv.lt-wait .lt-dim,#ctrOv.lt-wait .lt-ring2{display:none!important}
+#ctrOv.lt-wait .ctr-spot.lt-nodim{box-shadow:0 0 0 4000px rgba(45,45,45,.55)!important}
 </style>
 </body>
 </html>
