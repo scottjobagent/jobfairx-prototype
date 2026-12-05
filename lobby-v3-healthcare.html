@@ -10080,22 +10080,29 @@ window.addEventListener('load',function(){ setTimeout(function(){
   function method(){ var c = q('.jm-line .jm'); if (c && c.classList.contains('phone')) return 'phone'; if (c && c.classList.contains('person')) return 'person'; return 'video'; }
   function mode(){ return (typeof currentLobbyMode !== 'undefined' && currentLobbyMode) || 'active'; }
   function activeTab(){ var t = q('.tabs .tab.active'), m = t && (t.getAttribute('onclick') || '').match(/'([a-z-]+)'/); return m ? m[1] : ''; }
+  function curStatus(){ var v = q('#statusValue'); return (v && v.textContent.trim() === 'Available') ? 'online' : 'away'; }
+  function status(st){   /* what Start interviewing does (Available, the Ready card gone), without the success message */
+    if (!st || typeof window.setUserStatus !== 'function' || !q('#statusValue') || curStatus() === st) return;
+    var t = window.showToast; window.showToast = function(){};
+    try { window.setUserStatus(st); } catch (e) {} finally { window.showToast = t; }
+  }
+  function lock(on){ document.documentElement.classList.toggle('lt-lock', !!on); }   /* no scrolling while the tour is open */
 
   var BEFORE = [
-    ['active', 'notyet', tabT('notyet'), 'Leading up to the event, interview requests land here, in Not yet interviewed.'],
-    ['active', 'notyet', acceptDecline, 'Accept or decline each request. Accepted candidates move down to your upcoming interviews. Declined candidates move to Declined on your Candidates page.'],
-    ['active', 'notyet', header('Candidates with upcoming interviews'), 'Accepted candidates wait here until the event, with their interview time and interviewer.'],
+    ['active', 'notyet', tabT('notyet'), 'Leading up to the event, interview requests land in Not yet interviewed.'],
+    ['active', 'notyet', acceptDecline, 'Accept or decline each request. Accepted candidates move to your upcoming interviews. Declined candidates move to declined on your Candidates page.'],
+    ['active', 'notyet', header('Candidates with upcoming interviews'), 'Candidates you accept will show up under Candidates with upcoming interviews, in Not yet interviewed.'],
     ['active', 'notyet', one('#panel-notyet a.lb-name'), 'Click a candidate’s name to see their details.']
   ];
   var FEEDBACK = ['live', 'interviewed', one('#panel-interviewed .fbp-btn'), 'Mark each candidate Yes, No or Maybe. Then you’re back on Waiting to interview for your next one.'];
   var AFTER = ['ended', 'summary', one('a[onclick*="switchToEndedTab(\'interviewed-ended\')"]'), 'After the event, see who you interviewed, their feedback and notes, and follow up.'];
   var BY = {
     video: BEFORE.concat([
-      ['live', 'waiting', one('button[onclick*="setUserStatus(\'online\')"]'), 'When the event goes live, you start as Away. Click Start interviewing when you’re ready.'],
-      ['live', 'waiting', one('#statusBtn'), 'Or switch Your status to Available here. Switch back to Away when you take a break.'],
-      ['live', 'notyet', tabT('notyet'), 'Candidates stay in Not yet interviewed until they log in for their interview.'],
-      ['live', 'waiting', header('Waiting rooms'), 'Once they log in, they’re online and wait in a waiting room.'],
-      ['live', 'waiting', one('#panel-waiting .start-interview-btn'), 'When it’s their turn, they move to an interview room. Any available interviewer can click Start interview.'],
+      ['live', 'waiting', one('button[onclick*="setUserStatus(\'online\')"]'), 'When the event goes live, you start as Away. Click Start interviewing when you’re ready.', 'away'],
+      ['live', 'waiting', one('#statusBtn'), 'Or switch Your status to Available here. Switch back to Away when you take a break.', 'online'],
+      ['live', 'notyet', tabT('notyet'), 'Candidates stay in Not yet interviewed until they log in for their interview.', 'online'],
+      ['live', 'waiting', header('Waiting rooms'), 'Once they log in, they’re online and wait in a waiting room.', 'online'],
+      ['live', 'waiting', one('#panel-waiting .start-interview-btn'), 'When it’s their turn, they move to an interview room. Any available interviewer can click Start interview.', 'online'],
       ['iv', 'room', iv(['#notesPanelBtn', '#resumePanelBtn', '#chatPanelBtn']), 'In the interview, AI takes notes if they’re on. You can also view the candidate’s resume and chat with them.'],
       ['iv', 'room', iv(['.iv-end-wrap']), 'Click End when you’re done.'],
       ['iv', 'finished', iv(['#endModal .end-modal']), 'Yes marks the candidate as interviewed. No puts them back at the front of the line, so you can join again.'],
@@ -10157,8 +10164,19 @@ window.addEventListener('load',function(){ setTimeout(function(){
     if (s[0] === 'iv') { frame(true); ivState(s[1]); tag(false); return; }
     frame(false);
     if (s[0] === 'ended') setMode('event-ended');
-    else { setMode(s[0]); var t = tabEl(s[1]); if (t && !t.classList.contains('active')) t.click(); }
+    else { setMode(s[0]); var t = tabEl(s[1]); if (t && !t.classList.contains('active')) t.click(); if (s[4]) status(s[4]); }
     tag(preview && s[0] === 'live');
+  }
+  /* the page stays at the top while the lit part and its box fit there; otherwise it glides so the lit part sits near the top */
+  function scrollFor(T){
+    var y = 0, cur = window.pageYOffset;
+    if (T.length) {
+      var r = rect(T), top = r.top + cur, bottom = r.bottom + cur, vh = window.innerHeight, th = ov.querySelector('.ctr-tip').offsetHeight + 26;
+      if (!(bottom + th <= vh - 8 || (bottom <= vh - 8 && top - th >= 8))) y = Math.max(0, top - 120);
+    }
+    if (Math.abs(y - cur) < 2) return;
+    var smooth = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    try { window.scrollTo({ top: y, behavior: smooth ? 'smooth' : 'auto' }); } catch (e) { window.scrollTo(0, y); }
   }
   function rect(T){
     var o = ifr ? ifr.getBoundingClientRect() : { left: 0, top: 0 };
@@ -10178,7 +10196,18 @@ window.addEventListener('load',function(){ setTimeout(function(){
     var tip = ov.querySelector('.ctr-tip'), w = tip.offsetWidth, th = tip.offsetHeight, mid = r.left + Math.min(r.width, 160) / 2;
     var left = Math.max(16, Math.min(mid - 70, window.innerWidth - w - 16)), below = r.bottom + p + 14;
     var up = below + th > window.innerHeight - 8 && r.top - p - 14 - th >= 8;   /* no room under it (and no page left to scroll): the box goes above */
-    tip.classList.toggle('lt-up', up);
+    var side = below + th > window.innerHeight - 8 && !up;                       /* no room above either: the box goes beside it */
+    tip.classList.toggle('lt-up', up); tip.classList.toggle('lt-side', side);
+    if (side) {
+      var rs = window.innerWidth - r.right - p - 14, ls = r.left - p - 14, onR = rs >= w + 16 || rs >= ls;
+      var tl = onR ? r.right + p + 14 : r.left - p - 14 - w, cy = r.top + r.height / 2;
+      var tt = Math.max(8, Math.min(window.innerHeight - th - 8, cy - th / 2));
+      tip.classList.toggle('lt-side-l', !onR);
+      tip.style.left = Math.max(8, tl) + 'px'; tip.style.top = tt + 'px';
+      tip.style.setProperty('--ay', Math.max(16, Math.min(th - 32, cy - tt - 8)) + 'px');
+      return;
+    }
+    tip.classList.remove('lt-side-l');
     tip.style.left = left + 'px'; tip.style.top = (up ? r.top - p - 14 - th : below) + 'px';
     tip.style.setProperty('--ax', Math.max(16, Math.min(w - 32, mid - left - 8)) + 'px');
   }
@@ -10198,16 +10227,15 @@ window.addEventListener('load',function(){ setTimeout(function(){
       return;
     }
     ov.classList.remove('lt-wait');
-    if (s[0] !== 'iv') window.scrollTo(0, 0);
     var T = s[2]();
     if (!T.length && hops < STEPS.length) {            /* nothing to light up in this state: go on to the next step */
       var n = i + (dir || 1);
       if (n >= 0 && n < STEPS.length) { hops++; i = n; return draw(dir); }
     }
     hops = 0;
-    if (T.length && s[0] !== 'iv') { var r = rect(T); if (r.bottom + 230 > window.innerHeight) window.scrollTo(0, Math.max(0, r.top + window.pageYOffset - 150)); }
     words(s, last);
-    place(); setTimeout(place, 150); setTimeout(place, 500);
+    if (s[0] !== 'iv') scrollFor(T);
+    place(); setTimeout(place, 150); setTimeout(place, 500); setTimeout(place, 800);
     try { ov.querySelector('.ctr-tip').focus({ preventScroll: true }); } catch (e) {}
   }
   function key(e){ if ((ov || wel) && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(); } }
@@ -10223,8 +10251,9 @@ window.addEventListener('load',function(){ setTimeout(function(){
     if (had && st) {                                    /* the lobby goes back the way it was */
       setMode(st.mode === 'live-empty' ? 'live-empty' : st.mode);
       var t = st.tab && tabEl(st.tab); if (t && !t.classList.contains('active')) t.click();
+      if (st.status) status(st.status);
     }
-    tag(false); sync();
+    tag(false); sync(); lock(false);
     if (had && st) window.scrollTo(0, st.y);
     start = null; preview = false;
     if (back) { back = false; var b = q('#ltLink'); if (b) { try { b.focus({ preventScroll: true }); } catch (e) {} } }
@@ -10233,7 +10262,8 @@ window.addEventListener('load',function(){ setTimeout(function(){
     if (ov) return;
     if (wel) { wel.remove(); wel = null; }
     STEPS = BY[method()] || BY.video;
-    start = { mode: mode(), tab: activeTab(), y: window.pageYOffset };
+    start = { mode: mode(), tab: activeTab(), y: window.pageYOffset, status: curStatus() };
+    lock(true);
     preview = start.mode === 'active';
     i = 0; hops = 0; listen();
     ov = document.createElement('div'); ov.id = 'ctrOv'; ov.className = 'ctr-ov';
@@ -10252,7 +10282,7 @@ window.addEventListener('load',function(){ setTimeout(function(){
   }
   function welcome(){
     if (ov || wel || mode() === 'event-ended') return false;
-    listen();
+    listen(); lock(true);
     wel = document.createElement('div'); wel.id = 'ctrWel'; wel.className = 'ctr-wel';
     wel.innerHTML = '<div class="ctr-wbx" role="dialog" aria-modal="true" aria-labelledby="ctrWt" aria-describedby="ctrWp" tabindex="-1">'
       + '<h2 class="ctr-wt" id="ctrWt">Welcome to your event lobby</h2>'
@@ -10283,6 +10313,17 @@ window.addEventListener('load',function(){ setTimeout(function(){
 .lt-iv{position:fixed;left:0;top:0;width:100vw;height:100vh;border:0;margin:0;padding:0;z-index:9590;background:#2d2d2d;display:block}
 .ctr-ov.lt-wait .ctr-ring,.ctr-ov.lt-wait .ctr-tip{visibility:hidden}
 .ctr-ov.lt-wait .ctr-spot{width:0!important;height:0!important}
+</style>
+<style id="lobby-tour-round3-css">
+/* December 5, 2026, round 3 (Scott: "it should lock. I don't think it should let them scroll"): the page doesn't scroll while
+   the lobby tour or its welcome window is open; the tour itself moves the page */
+html.lt-lock,html.lt-lock body{overflow:hidden!important}
+html.lt-lock{scrollbar-gutter:stable}
+/* the prototype's A / L switch sits under the tour's dimming too (it had z-index 9999 as a flex item) */
+html.lt-lock .dev-toggle-corner{z-index:auto!important}
+/* a box beside the lit part points at it from the side */
+#ctrOv .ctr-tip.lt-side::before{top:var(--ay,24px);left:-8px;border-radius:0 0 0 3px}
+#ctrOv .ctr-tip.lt-side.lt-side-l::before{left:auto;right:-8px;border-radius:0 3px 0 0}
 </style>
 </body>
 </html>
