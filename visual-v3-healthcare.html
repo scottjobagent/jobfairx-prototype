@@ -7429,8 +7429,8 @@ var C=[
 var PILLS=[{k:'',l:'All'},{k:'sourced',l:'Applied'},{k:'requested',l:'Requested'},{k:'scheduled',l:'Scheduled'},{k:'interviewed',l:'Interviewed'},{k:'noshow',l:'Couldn’t make it'},{k:'declined',l:'Declined'}];
 var STAGEL={sourced:'Applied',invited:'Invited',requested:'Requested',scheduled:'Scheduled',interviewed:'Interviewed',noshow:'Couldn’t make it',declined:'Declined'};
 var pill='', sel=null, evScope='', secOpen={iv:1,q:1,sq:1,ex:1,ed:1,res:1}, ptab='app', menu=false, stpop=false, scopeOpen=false;
-var sortBy='Interview time (earliest first)', jobFil=[], rateFil=[], evdFil=[], openMenu='', selRows=[], q='';
-var SORTS=['Interview time (earliest first)','Interview time (latest first)','Request date (newest first)','Request date (oldest first)','Name (A to Z)','Name (Z to A)'];
+var sortBy='Newest first', jobFil=[], rateFil=[], evdFil=[], openMenu='', selRows=[], q='';
+var SORTS=['Newest first','Oldest first','Interview time (newest first)','Interview time (oldest first)','Name (A to Z)','Name (Z to A)'];
 var RATES=[['','Any feedback'],['yes','Yes'],['no','No'],['maybe','Maybe'],['none','No feedback']];
 function jobsList(){var o=[];everyone().forEach(function(c){if(o.indexOf(c.job)<0)o.push(c.job);});return o.sort();}
 function rateOf(c){var r=null;c.iv.forEach(function(x){if(x.rate)r=x.rate;});return r;}
@@ -7457,11 +7457,25 @@ function list(){ if(window.__fromReport&&window.__rpIds&&sel!=null){ var B0=allR
   var s=sortBy;
   rows.sort(function(a,b){
     if(s.indexOf('Name')===0)return s.indexOf('A to Z')>0?a.c.n.localeCompare(b.c.n):b.c.n.localeCompare(a.c.n);
-    if(s.indexOf('Interview time')===0){var x=a.lead.t?rTime(a):'',y=b.lead.t?rTime(b):'';if(!x!==!y)return x?-1:1;return s.indexOf('earliest')>0?tKey(x)-tKey(y):tKey(y)-tKey(x);}
-    return s.indexOf('newest')>0?b.c.id-a.c.id:a.c.id-b.c.id;});
+    if(s.indexOf('Interview time')===0){var x=a.lead.t?rTime(a):'',y=b.lead.t?rTime(b):'';if(!x!==!y)return x?-1:1;return s.indexOf('oldest')>0?tKey(x)-tKey(y):tKey(y)-tKey(x);}
+    var ka=newKey(a), kb=newKey(b); return (s.indexOf('Newest')===0?ka-kb:kb-ka)||a.c.n.localeCompare(b.c.n);});
   if(pill==='sourced'){ rows=rows.filter(function(r){return !r.c.invitedApplied;}).concat(rows.filter(function(r){return r.c.invitedApplied;})); }
   return rows;}
 
+/* "Newest first" (Scott, December 5, 2026: "That should show the most recent candidate by default"): how many days ago each
+   line's latest step happened (a request's wait, the day of the interview, or the day they were accepted, declined or
+   applied), counted back from the prototype's today, April 22, 2026 */
+function newKey(r){
+  var c=r.c, st=r.stage, M={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
+  function ago(t){ var m=String(t||'').replace(/&middot;/g,'·').match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+(\d{1,2})\b/); if(!m) return null;
+    return Math.max(0, Math.round((Date.UTC(2026,3,22)-Date.UTC(2026,M[m[1]],+m[2]))/864e5)); }
+  if(st==='requested'&&!c.prop){ var a=String(ctAge(c)).match(/(\d+)\s+(hour|day|week)/); if(a) return (+a[1])*({hour:1/24,day:1,week:7}[a[2]]); }
+  if(/·\s*today\b/.test(String(c.act||''))) return 0.5;
+  var d=ago(lxWhen(r)); if(d!=null) return d;
+  try{ d=ago(rTime(r)); }catch(e){ d=null; } if(d!=null) return d;
+  d=ago(c.matched); if(d!=null) return d;
+  return 999;
+}
 /* an interview time as a number to sort by ("Apr 22 · 1:30 PM CT" -> month, day, minutes; a range counts from its start) */
 function tKey(t){ var M={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11,January:0,February:1,March:2,April:3,June:5,July:6,August:7,September:8,October:9,November:10,December:11};
   var m=String(t).replace(/&middot;/g,'·').match(/([A-Z][a-z]+)\s+(\d+)\D+?(\d+):(\d+)(?:\s*[–-]\s*\d+:\d+)?\s*(AM|PM)/); if(!m||M[m[1]]==null) return 9e9;
@@ -8243,15 +8257,15 @@ function ctAct(r){
 /* All (Scott, December 5, 2026, Loom "Streamlining Candidate Actions for Stage Visibility", then "Option 1"): the step each
    candidate is at, in the tabs' own words, with a dot in the step's color; a second line only where it adds something */
 function ctStage(r){
-  var c=r.c, st=r.stage, sub='', wy=false;
-  if(st==='sourced'&&c.invitedApplied) sub='Invited, waiting on '+esc(c.n.split(' ')[0]);
+  var c=r.c, st=r.stage, sub='', wy=false, fb='', age='';
+  if(st==='sourced'&&c.invitedApplied) sub='Invite sent';
   else if(st==='sourced') sub=esc(c.matched||'');
-  else if(st==='invited'){ var sm=(window.SRC&&SRC.summary)?SRC.summary(c.sid):null; sub=(sm&&sm.auto)?'Invited automatically':'Invited'; }
-  else if(st==='requested'&&c.prop) sub='Waiting on the candidate';
-  else if(st==='requested'){ var a=ctAge(c); sub='Waiting on you'+(a?' · '+esc(a):''); wy=true; }
-  else if(st==='interviewed'&&/needs a rating/i.test(lxWhen(r)||'')) sub='Needs a rating';
+  else if(st==='invited'){ var sm=(window.SRC&&SRC.summary)?SRC.summary(c.sid):null; sub=(sm&&sm.auto)?'Invite sent automatically':'Invite sent'; }
+  else if(st==='requested'&&c.prop) sub='New times sent';
+  else if(st==='requested'){ var a=ctAge(c); sub='Awaiting your response'; if(a) age='<span class="ct-sa">· '+esc(a)+'</span>'; }
+  else if(st==='interviewed'){ fb='<div class="ct-fbw"><span class="lx-fb">'+fbPill(r)+'</span></div>'; if(!rFb(r)) sub='Needs a rating'; }
   else if(st==='declined') sub=c.invDeclined?'Invite canceled':(c.notFit?'Marked as not a fit':'Request declined');
-  return '<div class="ct-st st-'+st+'"><span class="ct-sd" aria-hidden="true"></span>'+((st==='invited'?'Applied':STAGEL[st])||'')+'</div>'
+  return '<div class="ct-st st-'+st+'"><span class="ct-sd" aria-hidden="true"></span>'+((st==='invited'?'Applied':STAGEL[st])||'')+age+'</div>'+fb
     +(sub?'<div class="ct-a2'+(wy?' ct-wy':'')+'">'+sub+'</div>':'');
 }
 /* the time: on every tab, the date and the time only (Scott, November 27: "this would just say the date and the time ...
@@ -12165,5 +12179,21 @@ body #view-candidates .lx-tbl.ct-tbl.ct-all col.l3{width:20%!important}
 body #view-candidates .lx-tbl.ct-tbl.ct-all col.l4{width:17%!important}
 body #view-candidates .lx-tbl.ct-tbl.ct-all col.l5{width:12%!important}
 body #view-candidates .lx-tbl.ct-tbl.ct-all col.l6{width:17%!important}
+</style>
+<style id="candidates-sort-stage-words-css">
+/* December 5, 2026 (Scott: "I don't think we need these bolded ... just the regular font for these filters"): the filter
+   buttons in regular weight, the name grey and the choice dark */
+body #view-candidates .cx-tools .cx-ctl{font-weight:400!important}
+/* the sort names each stay on one line */
+body #view-candidates .cx-tools .cx-menu button{white-space:nowrap}
+/* the Yes / Maybe / No box under "Interviewed" on All, as on the Interviewed tab */
+body #view-candidates .ct-tbl .ct-fbw{margin-top:8px}
+body #view-candidates .ct-tbl .ct-fbw + .ct-a2{margin-top:6px}
+/* a request's wait after the stage ("Requested · 1 day"), in grey */
+body #view-candidates .ct-tbl .ct-st .ct-sa{font-weight:400;font-size:13px;color:#767676;margin-left:-3px}
+/* Stage a little wider, so "Awaiting your response" stays on one line down to 1280 wide (Candidate and Interview time give 1% each) */
+body #view-candidates .lx-tbl.ct-tbl.ct-all col.l2{width:21%!important}
+body #view-candidates .lx-tbl.ct-tbl.ct-all col.l4{width:20%!important}
+body #view-candidates .lx-tbl.ct-tbl.ct-all col.l6{width:16%!important}
 </style>
 </body></html>
