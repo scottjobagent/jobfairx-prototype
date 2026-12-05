@@ -8256,17 +8256,19 @@ function ctAct(r){
 }
 /* All (Scott, December 5, 2026, Loom "Streamlining Candidate Actions for Stage Visibility", then "Option 1"): the step each
    candidate is at, in the tabs' own words, with a dot in the step's color; a second line only where it adds something */
-function ctStage(r){
-  var c=r.c, st=r.stage, sub='', wy=false, fb='', age='';
-  if(st==='sourced'&&c.invitedApplied) sub='Invite sent';
-  else if(st==='sourced') sub=esc(c.matched||'');
-  else if(st==='invited'){ var sm=(window.SRC&&SRC.summary)?SRC.summary(c.sid):null; sub=(sm&&sm.auto)?'Invite sent automatically':'Invite sent'; }
-  else if(st==='requested'&&c.prop) sub='New times sent';
-  else if(st==='requested'){ var a=ctAge(c); sub='Awaiting your response'; if(a) age='<span class="ct-sa">· '+esc(a)+'</span>'; }
-  else if(st==='interviewed'){ fb='<div class="ct-fbw"><span class="lx-fb">'+fbPill(r)+'</span></div>'; if(!rFb(r)) sub='Needs a rating'; }
-  else if(st==='declined') sub=c.invDeclined?'Invite canceled':(c.notFit?'Marked as not a fit':'Request declined');
-  return '<div class="ct-st st-'+st+'"><span class="ct-sd" aria-hidden="true"></span>'+((st==='invited'?'Applied':STAGEL[st])||'')+age+'</div>'+fb
-    +(sub?'<div class="ct-a2'+(wy?' ct-wy':'')+'">'+sub+'</div>':'');
+function ctStage(r){   /* December 5, 2026 (Scott: "we just need to have what the stage is ... no more dots ... we just need to know
+   what the action is ... in the shortest words"): one status in plain words, no dot; where the employer acts, the action sits
+   right under it, and only those statuses are semibold */
+  var c=r.c, st=r.stage, id=c.id;
+  function line(t,k){ return '<div class="ct-ss'+(k?' '+k:'')+'">'+t+'</div>'; }
+  if(st==='requested'&&!c.prop) return line('Awaiting your response','act')+'<button type="button" class="ct-rv" onclick="event.stopPropagation();CXX.open_('+id+')">Review</button>';
+  if(st==='requested') return line('New times proposed');
+  if(st==='interviewed'){ var f='<div class="ct-fbw"><span class="lx-fb">'+fbPill(r)+'</span></div>'; return rFb(r)?f:line('Needs a rating','act')+f; }
+  if(st==='sourced'&&c.invitedApplied) return line('Invite sent');
+  if(st==='invited'){ var sm=(window.SRC&&SRC.summary)?SRC.summary(c.sid):null; return line((sm&&sm.auto)?'Invite sent automatically':'Invite sent'); }
+  if(st==='declined') return line(c.invDeclined?'Invite canceled':(c.notFit?'Not a fit':'Request declined'));
+  if(st==='noshow') return line(STAGEL[st],'red');
+  return line(STAGEL[st]||'');
 }
 /* the time: on every tab, the date and the time only (Scott, November 27: "this would just say the date and the time ...
    not the name of the hiring event, and not the type of interview"); a person with no time yet (Applied, Invited) shows
@@ -12195,5 +12197,17 @@ body #view-candidates .ct-tbl .ct-st .ct-sa{font-weight:400;font-size:13px;color
 body #view-candidates .lx-tbl.ct-tbl.ct-all col.l2{width:21%!important}
 body #view-candidates .lx-tbl.ct-tbl.ct-all col.l4{width:20%!important}
 body #view-candidates .lx-tbl.ct-tbl.ct-all col.l6{width:16%!important}
+</style>
+<style id="candidates-stage-status-css">
+/* December 5, 2026 (Scott: "no more dots ... we just need to know what the action is"): the All tab's Stage column, one status
+   in plain words; semibold only where the employer has to act, with the action right under it */
+body #view-candidates .ct-tbl .ct-ss{font-size:14px;line-height:1.4;color:#2d2d2d}
+body #view-candidates .ct-tbl .ct-ss.act{font-weight:600}
+body #view-candidates .ct-tbl .ct-ss.red{color:#C2410C}
+body #view-candidates .ct-tbl .ct-rv{display:inline-block;margin-top:4px;padding:0;border:0;background:none;font-family:inherit;font-size:14px;font-weight:600;line-height:1.4;color:#0044B3;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+body #view-candidates .ct-tbl .ct-rv:hover{color:#00245B}
+body #view-candidates .ct-tbl .ct-rv:focus-visible{outline:2px solid #0044B3;outline-offset:2px;border-radius:2px}
+body #view-candidates .ct-tbl .ct-ss + .ct-fbw{margin-top:6px}
+body #view-candidates .ct-tbl td > .ct-fbw:first-child{margin-top:0}
 </style>
 </body></html>
