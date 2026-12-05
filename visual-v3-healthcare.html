@@ -7460,6 +7460,7 @@ function list(){ if(window.__fromReport&&window.__rpIds&&sel!=null){ var B0=allR
     if(s.indexOf('Interview time')===0){var x=a.lead.t?rTime(a):'',y=b.lead.t?rTime(b):'';if(!x!==!y)return x?-1:1;return s.indexOf('oldest')>0?tKey(x)-tKey(y):tKey(y)-tKey(x);}
     var ka=newKey(a), kb=newKey(b); return (s.indexOf('Newest')===0?ka-kb:kb-ka)||a.c.n.localeCompare(b.c.n);});
   if(pill==='sourced'){ rows=rows.filter(function(r){return !r.c.invitedApplied;}).concat(rows.filter(function(r){return r.c.invitedApplied;})); }
+  if(pill==='') rows=ctExamples(rows);   /* All (December 5, 2026): one example of each status for the prototype */
   return rows;}
 
 /* "Newest first" (Scott, December 5, 2026: "That should show the most recent candidate by default"): how many days ago each
@@ -7483,7 +7484,17 @@ function tKey(t){ var M={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,O
 
 /* November 27, 2026: the people waiting on you = a request you have not accepted, rescheduled or declined */
   function waitingOnYou(){return allRows().filter(function(r){ return r.stage==='requested'&&!(r.c&&r.c.prop)&&(!evScope||(EVS[r.ev]&&EVS[r.ev].n===evScope));}).length;}
-  function countFor(k){return allRows().filter(function(r){
+  /* All (Scott, December 5, 2026: "If we can just show each stage so Brandon sees each stage, that's all we need"): the first
+   candidate of each status, in the list's order */
+function ctKind(r){ var c=r.c, st=r.stage;
+  if(st==='requested') return c.prop?'req-prop':'req';
+  if(st==='interviewed') return rFb(r)?'iv-rated':'iv-open';
+  if(st==='sourced') return c.invitedApplied?'app-prop':'app';
+  if(st==='declined') return c.invDeclined?'dec-inv':(c.notFit?'dec-nf':'dec');
+  return st; }
+function ctExamples(rows){ var seen={}; return rows.filter(function(r){ var k=ctKind(r); if(seen[k]) return false; seen[k]=1; return true; }); }
+function countFor(k){ if(!k) return ctExamples(allRows().filter(function(r){ return !evScope||(EVS[r.ev]&&EVS[r.ev].n===evScope); })).length;
+  return allRows().filter(function(r){
   return (!k||r.stage===k)&&(!evScope||(EVS[r.ev]&&EVS[r.ev].n===evScope));}).length;}
 function ico(n){
   var m={send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>',
@@ -8261,13 +8272,14 @@ function ctStage(r){   /* December 5, 2026 (Scott: "we just need to have what th
    right under it, and only those statuses are semibold */
   var c=r.c, st=r.stage, id=c.id;
   function line(t,k){ return '<div class="ct-ss'+(k?' '+k:'')+'">'+t+'</div>'; }
-  if(st==='requested'&&!c.prop) return line('Awaiting your response','act')+'<button type="button" class="ct-rv" onclick="event.stopPropagation();CXX.open_('+id+')">Review</button>';
-  if(st==='requested') return line('New times proposed');
-  if(st==='interviewed'){ var f='<div class="ct-fbw"><span class="lx-fb">'+fbPill(r)+'</span></div>'; return rFb(r)?f:line('Needs a rating','act')+f; }
-  if(st==='sourced'&&c.invitedApplied) return line('Invite sent');
-  if(st==='invited'){ var sm=(window.SRC&&SRC.summary)?SRC.summary(c.sid):null; return line((sm&&sm.auto)?'Invite sent automatically':'Invite sent'); }
+  if(st==='requested'&&!c.prop) return line('Awaiting your response','act')+'<button type="button" class="ct-rv" onclick="event.stopPropagation();CXX.open_('+id+')">Review interview request</button>';
+  if(st==='requested') return line('New times proposed')+line('Awaiting candidate’s response','sub');
+  if(st==='interviewed'){ var f='<div class="ct-fbw"><span class="lx-fb">'+fbPill(r)+'</span></div>'; return rFb(r)?f:line('Needs a rating')+f; }
+  if(st==='sourced'&&c.invitedApplied) return line('Interview times proposed')+line('Awaiting candidate’s response','sub');
+  if(st==='invited'){ var sm=(window.SRC&&SRC.summary)?SRC.summary(c.sid):null; return line((sm&&sm.auto)?'Interview times proposed automatically':'Interview times proposed')+line('Awaiting candidate’s response','sub'); }
   if(st==='declined') return line(c.invDeclined?'Invite canceled':(c.notFit?'Not a fit':'Request declined'));
   if(st==='noshow') return line(STAGEL[st],'red');
+  if(st==='scheduled') return line('Interview scheduled');
   return line(STAGEL[st]||'');
 }
 /* the time: on every tab, the date and the time only (Scott, November 27: "this would just say the date and the time ...
@@ -12209,5 +12221,9 @@ body #view-candidates .ct-tbl .ct-rv:hover{color:#00245B}
 body #view-candidates .ct-tbl .ct-rv:focus-visible{outline:2px solid #0044B3;outline-offset:2px;border-radius:2px}
 body #view-candidates .ct-tbl .ct-ss + .ct-fbw{margin-top:6px}
 body #view-candidates .ct-tbl td > .ct-fbw:first-child{margin-top:0}
+</style>
+<style id="candidates-all-examples-css">
+/* December 5, 2026: who the waiting line is on, in grey under the status ("Awaiting candidate's response") */
+body #view-candidates .ct-tbl .ct-ss.sub{font-size:13px;color:#767676;margin-top:2px}
 </style>
 </body></html>
