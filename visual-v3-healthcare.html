@@ -10552,14 +10552,14 @@ document.addEventListener('click', function(e){
     var all=R.filter(function(r){return r.stage==='scheduled';}), o=opts(all), rows=shown(0,all,o);
     IDS[0]=rows.map(function(r){return r.id;});
     var h='<div class="iv2-hd">'+title(0,'Upcoming interviews',rows.length,all.length,o)+'</div>';
-    h+='<table class="iv2-tbl"><colgroup><col class="u1"><col class="u3"><col class="u4"><col class="u2"><col class="u5"><col class="u6"></colgroup>'
-      +'<thead><tr>'+sortTh(0,'name','Candidate')+filTh(0,'Interview location',o)+'<th>Job</th>'+sortTh(0,'time','Interview time')+'<th>Interviewer</th><th></th></tr></thead><tbody>';
+    h+='<table class="iv2-tbl iv2-up"><colgroup><col class="u1"><col class="u3"><col class="u4"><col class="u2"><col class="u6"></colgroup>'
+      +'<thead><tr>'+sortTh(0,'name','Candidate')+filTh(0,'Interview location',o)+'<th>Job</th>'+sortTh(0,'time','Interview time')+'<th></th></tr></thead><tbody>';   /* December 5, 2026: no Interviewer column */
     rows.forEach(function(r){
-      h+='<tr><td>'+who(r)+'</td><td>'+r.chip+'</td><td>'+esc(r.job)+'</td><td>'+when(r.time)+'</td><td>'+by(r)+'</td>'
+      h+='<tr><td>'+who(r)+'</td><td>'+r.chip+'</td><td>'+esc(r.job)+'</td><td>'+when(r.time)+'</td>'
         +'<td class="iv2-acts"><div class="iv2-actw">'
         +menu('u'+r.id,[['View details','IV2.open('+r.id+')'],['Reschedule','IV2.act(\'sched\','+r.id+')'],[noteLbl(r),'IV2.note('+r.id+')'],['Send a message','IV2.msg('+r.id+')'],['Cancel interview','IV2.act(\'cancelIv\','+r.id+')',1]])+'</div></td></tr>';
     });
-    if(!rows.length) h+=empty(6,'No upcoming interviews here.');
+    if(!rows.length) h+=empty(5,'No upcoming interviews here.');
     return {h:h+'</tbody></table>', n:all.length};
   }
   /* ---- Pending, second group: everyone who is waiting on the CANDIDATE (Scott, November 24, 2026: "the times aren't next to
@@ -11392,14 +11392,15 @@ select.ix-len{max-width:220px}
      candidate" gets Work experience; What you sent is its activity); Past keeps its columns */
   function ivTable(tb, kind){
     var cg=tb.querySelector('colgroup'); if(!cg) return;
-    if(!cg.querySelector('col.ia-work')){ var t0=cg.children[3]; var cw=document.createElement('col'); cw.className='ia-work'; cg.insertBefore(cw, t0); if(kind!=='wait'){ var ca=document.createElement('col'); ca.className='ia-act'; cg.insertBefore(ca, t0); } }
+    var noWork = kind==='up';   /* December 5, 2026 (Scott): Upcoming has no Work experience column */
+    if(!cg.querySelector('col.ia-work, col.ia-act')){ var t0=cg.children[3]; if(!noWork){ var cw=document.createElement('col'); cw.className='ia-work'; cg.insertBefore(cw, t0); } if(kind!=='wait'){ var ca=document.createElement('col'); ca.className='ia-act'; cg.insertBefore(ca, t0); } }
     var hr=tb.querySelector('thead tr');
-    if(hr && !hr.querySelector('.ia-col')){ var h3=hr.children[3]; hr.insertBefore(cell('th','work','Work experience'), h3); if(kind!=='wait') hr.insertBefore(cell('th','act','Activity'), h3); }
+    if(hr && !hr.querySelector('.ia-col')){ var h3=hr.children[3]; if(!noWork) hr.insertBefore(cell('th','work','Work experience'), h3); if(kind!=='wait') hr.insertBefore(cell('th','act','Activity'), h3); }
     var n=hr?hr.children.length:0;
     [].forEach.call(tb.querySelectorAll('tbody tr'),function(tr){ if(tr.querySelector('.ia-col')) return; var ph=tr.querySelector('td[colspan]');
       if(ph){ if(+ph.getAttribute('colspan')!==n) ph.setAttribute('colspan',n); return; }
       var tds=[].slice.call(tr.children), nm=txt(tr.querySelector('.iv2-name')); if(tds.length<4) return;
-      tr.insertBefore(cell('td','work',workHtml(nm)), tds[3]);
+      if(!noWork) tr.insertBefore(cell('td','work',workHtml(nm)), tds[3]);
       if(kind!=='wait') tr.insertBefore(cell('td','act', kind==='req' ? waitHtml(nm) : accHtml(nm)), tds[3]); });
   }
   function ivCols(){
@@ -12114,5 +12115,15 @@ window.CTLINK = function(){
 <style id="candidates-tour-welcome-words-css">
 /* December 5, 2026: the welcome window's longer line wraps into even lines */
 .ctr-wel .ctr-wp{text-wrap:balance}
+</style>
+<style id="interviews-upcoming-cols-css">
+/* December 5, 2026 (Scott, "Yes, green light, update the prototype"): Upcoming without Work experience and Interviewer; the six
+   columns spread across the width (!important: the older .iv2-tbl:has(col.u1) widths are !important too) */
+#view-interviews .iv2-tbl.iv2-up col.u1{width:17.8%!important}
+#view-interviews .iv2-tbl.iv2-up col.u3{width:15%!important}
+#view-interviews .iv2-tbl.iv2-up col.u4{width:18.5%!important}
+#view-interviews .iv2-tbl.iv2-up col.ia-act{width:18.5%!important}
+#view-interviews .iv2-tbl.iv2-up col.u2{width:22.7%!important}
+#view-interviews .iv2-tbl.iv2-up col.u6{width:7.5%!important}
 </style>
 </body></html>
