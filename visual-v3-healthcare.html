@@ -11956,8 +11956,8 @@ body #view-candidates .tn-tip .mx-ptck input{width:14px;height:14px}
     window.__ctrOn = 1;
     try { CXX.setPill(s[0]); } catch (e) { if (window.console) console.error('Candidates tour', e); }
     window.scrollTo(0, 0);
-    ov.querySelector('.ctr-k').textContent = 'Candidates page tour · ' + (i + 1) + ' of ' + STEPS.length;
-    ov.querySelector('.ctr-t').textContent = s[1];
+    ov.querySelector('.ctr-n').textContent = (i + 1) + ' of ' + STEPS.length;
+    ov.querySelector('.ctr-tip').setAttribute('aria-label', 'Candidates page tour: ' + s[1]);
     ov.querySelector('.ctr-p').textContent = s[2];
     ov.querySelector('.ctr-back').style.display = i ? '' : 'none';
     ov.querySelector('.ctr-next').textContent = last ? 'Done' : 'Next';
@@ -11985,12 +11985,13 @@ body #view-candidates .tn-tip .mx-ptck input{width:14px;height:14px}
     i = 0; swSet(true); listen();
     ov = document.createElement('div'); ov.id = 'ctrOv'; ov.className = 'ctr-ov';
     ov.innerHTML = '<div class="ctr-spot"></div><div class="ctr-ring"></div>'
-      + '<div class="ctr-tip" role="dialog" aria-modal="true" aria-labelledby="ctrT" aria-describedby="ctrP" tabindex="-1">'
-      + '<div class="ctr-k"></div><h2 class="ctr-t" id="ctrT"></h2><p class="ctr-p" id="ctrP"></p>'
-      + '<div class="ctr-f"><button type="button" class="ctr-skip">Skip tour</button>'
-      + '<button type="button" class="ctr-b ctr-back">Back</button><button type="button" class="ctr-b ctr-next">Next</button></div></div>';
+      + '<div class="ctr-tip" role="dialog" aria-modal="true" aria-label="Candidates page tour" aria-describedby="ctrP ctrN" tabindex="-1">'
+      + '<p class="ctr-p" id="ctrP"></p>'
+      + '<div class="ctr-f"><span class="ctr-n" id="ctrN"></span>'
+      + '<button type="button" class="ctr-b ctr-back">Back</button><button type="button" class="ctr-b ctr-next">Next</button></div>'
+      + '<button type="button" class="ctr-x" aria-label="End the tour" title="End the tour"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
     document.body.appendChild(ov);
-    ov.querySelector('.ctr-skip').onclick = end;
+    ov.querySelector('.ctr-x').onclick = end;
     ov.querySelector('.ctr-back').onclick = function(){ if (i) { i--; draw(); } };
     ov.querySelector('.ctr-next').onclick = function(){ if (i === STEPS.length - 1) end(); else { i++; draw(); } };
     window.addEventListener('resize', place); window.addEventListener('scroll', place, true);
@@ -12003,7 +12004,7 @@ body #view-candidates .tn-tip .mx-ptck input{width:14px;height:14px}
     wel = document.createElement('div'); wel.id = 'ctrWel'; wel.className = 'ctr-wel';
     wel.innerHTML = '<div class="ctr-wbx" role="dialog" aria-modal="true" aria-labelledby="ctrWt" aria-describedby="ctrWp" tabindex="-1">'
       + '<h2 class="ctr-wt" id="ctrWt">Welcome to the new Candidates page</h2>'
-      + '<p class="ctr-wp" id="ctrWp">Take a quick tour to see what each tab is for.</p>'
+      + '<p class="ctr-wp" id="ctrWp">See every candidate who applied to your jobs, with a tab for each step.</p>'
       + '<div class="ctr-wf"><button type="button" class="ctr-wb ctr-wsk">Skip</button><button type="button" class="ctr-wb ctr-wgo">Take the tour</button></div></div>';
     document.body.appendChild(wel);
     wel.querySelector('.ctr-wsk').onclick = end;
@@ -12046,5 +12047,16 @@ body #view-candidates .tn-tip .mx-ptck input{width:14px;height:14px}
 /* December 4, 2026: the tables inside the boxes (Applied and Declined) fit the box in narrower windows instead of running
    past its edge (the list's 930 px minimum is meant for the full width, not for a box with its own padding) */
 body #view-candidates .ap-box .cx-tbl.mx-tbl.lx-tbl{min-width:0}
+</style>
+<style id="candidates-tour-indeed-css">
+/* December 5, 2026 (Scott, Option 1): each tour tip is just the tab's sentence (the lit tab names itself), "1 of 7" at the
+   bottom left, Back and Next at the bottom right, an X in the top right corner ends the tour */
+#ctrOv .ctr-p{margin:0;padding:0 34px 0 0;font-size:16px;line-height:24px;font-weight:400;color:#2d2d2d;text-wrap:pretty}
+#ctrOv .ctr-f{margin-top:18px}
+#ctrOv .ctr-n{margin-right:auto;font-size:14px;line-height:20px;font-weight:400;color:#595959}
+#ctrOv .ctr-x{position:absolute;top:12px;right:12px;width:32px;height:32px;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;margin:0;padding:0;border:0;border-radius:8px;background:none;color:#595959;cursor:pointer;box-shadow:none}
+#ctrOv .ctr-x:hover{background:#f3f2f1;color:#2d2d2d}
+#ctrOv .ctr-x:focus-visible{outline:2px solid #0044B3;outline-offset:2px}
+#ctrOv .ctr-x svg{display:block}
 </style>
 </body></html>
