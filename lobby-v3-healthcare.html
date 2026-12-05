@@ -10055,10 +10055,12 @@ window.addEventListener('load',function(){ setTimeout(function(){
 .lt-prev{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:999px;background:#E8EFFB;color:#0044B3;font:700 13px/1 'Noto Sans',-apple-system,system-ui,sans-serif;white-space:nowrap}
 </style>
 <script id="lobby-tour-js">
-/* December 5, 2026 (Scott's Loom "Walkthrough of Employer Candidate Interview Flow", then "Yes, green light, build the lobby tour"):
-   a tour of the lobby in the order the event goes, for video, in person and phone events. */
+/* December 5, 2026, round 2 (Scott's Loom "Managing Candidates Before and During Interviews", then "Yes, green light, build the
+   lobby tour and the fix"): how candidates move, both ways to start interviewing, and the real interview screen (shown over the
+   lobby for the interview steps of a video event). */
 (function(){
   var ov = null, wel = null, keyOn = false, i = 0, hops = 0, STEPS = [], start = null, preview = false, liveTxt = null, back = false;
+  var ifr = null, ifrReady = false, ifrWait = null;
   function q(s, r){ return (r || document).querySelector(s); }
   function qa(s, r){ return [].slice.call((r || document).querySelectorAll(s)); }
   function vis(e){ if (!e || !e.getClientRects().length) return false; var b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; }
@@ -10068,36 +10070,47 @@ window.addEventListener('load',function(){ setTimeout(function(){
   function rowParts(panel, sels){ return function(){ var row = qa('#' + panel + ' tbody tr').filter(vis)[0], out = []; if (!row) return out;
     sels.forEach(function(s){ var e = row.querySelector(s); if (vis(e)) out.push(e); }); return out; }; }
   function tabEl(k){ return q('.tabs .tab[onclick*="\'' + k + '\'"]'); }
-  function waitTab(){ var t = tabEl('waiting'); return vis(t) ? [t] : []; }
+  function tabT(k){ return function(){ var t = tabEl(k); return vis(t) ? [t] : []; }; }
+  function acceptDecline(){ var g = qa('#panel-notyet .pending-actions .ia-ig').filter(vis)[0]; if (!g) return [];
+    return [g.querySelector('.ia-wb.ok'), g.querySelector('.ia-wb.no')].filter(vis); }
+  /* the interview screen, in the frame shown over the lobby */
+  function idoc(){ try { return (ifr && ifrReady) ? ifr.contentDocument : null; } catch (e) { return null; } }
+  function iv(sels){ return function(){ var d = idoc(); if (!d) return [];
+    return sels.map(function(s){ return d.querySelector(s); }).filter(vis); }; }
   function method(){ var c = q('.jm-line .jm'); if (c && c.classList.contains('phone')) return 'phone'; if (c && c.classList.contains('person')) return 'person'; return 'video'; }
   function mode(){ return (typeof currentLobbyMode !== 'undefined' && currentLobbyMode) || 'active'; }
   function activeTab(){ var t = q('.tabs .tab.active'), m = t && (t.getAttribute('onclick') || '').match(/'([a-z-]+)'/); return m ? m[1] : ''; }
 
   var BEFORE = [
-    ['active', 'notyet', one('#panel-notyet .pending-actions .ia-ig'), 'Accept or decline interview requests before the event. Reschedule sends the candidate new times.'],
-    ['active', 'notyet', one('#panel-notyet a.lb-name'), 'Click a candidate’s name to see their details.'],
-    ['active', 'notyet', header('Candidates with upcoming interviews'), 'Your scheduled interviews, with the time and the interviewer.']
+    ['active', 'notyet', tabT('notyet'), 'Leading up to the event, interview requests land here, in Not yet interviewed.'],
+    ['active', 'notyet', acceptDecline, 'Accept or decline each request. Accepted candidates move down to your upcoming interviews. Declined candidates move to Declined on your Candidates page.'],
+    ['active', 'notyet', header('Candidates with upcoming interviews'), 'Accepted candidates wait here until the event, with their interview time and interviewer.'],
+    ['active', 'notyet', one('#panel-notyet a.lb-name'), 'Click a candidate’s name to see their details.']
   ];
   var FEEDBACK = ['live', 'interviewed', one('#panel-interviewed .fbp-btn'), 'Mark each candidate Yes, No or Maybe. Then you’re back on Waiting to interview for your next one.'];
   var AFTER = ['ended', 'summary', one('a[onclick*="switchToEndedTab(\'interviewed-ended\')"]'), 'After the event, see who you interviewed, their feedback and notes, and follow up.'];
   var BY = {
     video: BEFORE.concat([
-      ['live', 'waiting', waitTab, 'On the event day, candidates wait here for their interview.'],
-      ['live', 'waiting', one('button[onclick*="setUserStatus(\'online\')"]'), 'Click Start interviewing when you’re ready. We’ll let candidates know when it’s their turn.'],
-      ['live', 'waiting', one('#statusBtn'), 'Take a break with Away, and no candidates are sent to you. Switch back to Available to keep interviewing.'],
-      ['live', 'waiting', one('#panel-waiting .start-interview-btn'), 'These candidates are ready. Click Start interview to join their video call.'],
-      ['live', 'waiting', header('Waiting rooms'), 'Candidates waiting for the next open interviewer.'],
-      ['live', 'interviewing', rowParts('panel-interviewing', ['.interview-actions']), 'Your interviews in progress. Rejoin if you left the call, or End when you’re done.'],
-      FEEDBACK, AFTER]),
+      ['live', 'waiting', one('button[onclick*="setUserStatus(\'online\')"]'), 'When the event goes live, you start as Away. Click Start interviewing when you’re ready.'],
+      ['live', 'waiting', one('#statusBtn'), 'Or switch Your status to Available here. Switch back to Away when you take a break.'],
+      ['live', 'notyet', tabT('notyet'), 'Candidates stay in Not yet interviewed until they log in for their interview.'],
+      ['live', 'waiting', header('Waiting rooms'), 'Once they log in, they’re online and wait in a waiting room.'],
+      ['live', 'waiting', one('#panel-waiting .start-interview-btn'), 'When it’s their turn, they move to an interview room. Any available interviewer can click Start interview.'],
+      ['iv', 'room', iv(['#notesPanelBtn', '#resumePanelBtn', '#chatPanelBtn']), 'In the interview, AI takes notes if they’re on. You can also view the candidate’s resume and chat with them.'],
+      ['iv', 'room', iv(['.iv-end-wrap']), 'Click End when you’re done.'],
+      ['iv', 'finished', iv(['#endModal .end-modal']), 'Yes marks the candidate as interviewed. No puts them back at the front of the line, so you can join again.'],
+      ['iv', 'recommend', iv(['#recModal .rec-modal']), 'Mark the candidate Yes, Maybe or No, add any notes, and click Done.'],
+      ['iv', 'rate', iv(['#callRatingView']), 'Rate the call. Then you’re back on Waiting to interview, ready for your next interview.'],
+      AFTER]),
     person: BEFORE.concat([
       ['active', 'notyet', function(){ var a = qa('.jm-line a').filter(function(e){ return vis(e) && e.textContent.trim() === 'Check-in QR code'; })[0]; return a ? [a] : []; },
         'Show this code at your door. Candidates scan it when they arrive, and they show up on Waiting to interview.'],
-      ['live', 'waiting', waitTab, 'On the event day, candidates who checked in line up here in interview order.'],
+      ['live', 'waiting', tabT('waiting'), 'On the event day, candidates who checked in line up here in interview order.'],
       ['live', 'waiting', one('#panel-waiting .start-interview-btn'), 'Click Start interview when you meet the candidate.'],
       ['live', 'interviewing', rowParts('panel-interviewing', ['.notes-link', '.interview-actions']), 'Add a note during the interview, and click End interview when you’re done.'],
       FEEDBACK, AFTER]),
     phone: BEFORE.concat([
-      ['live', 'waiting', waitTab, 'On the event day, your candidates line up here in interview order.'],
+      ['live', 'waiting', tabT('waiting'), 'On the event day, your candidates line up here in interview order.'],
       ['live', 'waiting', one('#panel-waiting .start-interview-btn'), 'Click Call candidate at their scheduled time.'],
       ['live', 'interviewing', rowParts('panel-interviewing', ['.notes-link', '.interview-actions']), 'Add a note during the call. Call again if the call drops, and click End interview when you’re done.'],
       FEEDBACK, AFTER])
@@ -10116,13 +10129,41 @@ window.addEventListener('load',function(){ setTimeout(function(){
     var b = m === 'active' ? q('.dev-toggle-btn[title="Active"]') : (m === 'live' ? q('.dev-toggle-btn[title="Live"]') : null);
     try { if (b) b.click(); else window.setLobbyMode(m); } catch (e) { if (window.console) console.error('Lobby tour', e); }
   }
+  /* the interview screen: one frame over the lobby, opened on the first candidate in an interview room */
+  function frame(on){
+    if (on && !ifr) {
+      var nm = ((first('#panel-waiting a.lb-name') || {}).textContent || 'Sarah Mitchell').trim();
+      ifrReady = false;
+      ifr = document.createElement('iframe'); ifr.id = 'ltIv'; ifr.className = 'lt-iv'; ifr.title = 'Interview preview';
+      ifr.setAttribute('aria-hidden', 'true'); ifr.tabIndex = -1;
+      ifr.onload = function(){ ifrReady = true; if (ifrWait) { var f = ifrWait; ifrWait = null; setTimeout(f, 250); } };
+      ifr.src = 'interview-screen-v3-healthcare.html?candidate=' + encodeURIComponent(nm);
+      document.body.appendChild(ifr);
+    }
+    if (ifr) ifr.style.display = on ? '' : 'none';
+  }
+  function ivState(sub){
+    var d = idoc(); if (!d) return;
+    var w = ifr.contentWindow;
+    try { if (w.closeAllPanels) w.closeAllPanels(); } catch (e) {}
+    var em = d.getElementById('endModal'), rm = d.getElementById('recModal'), ce = d.getElementById('callEndedScreen');
+    var rv = d.getElementById('callRatingView'), ff = d.getElementById('callFeedbackForm');
+    if (em) { if (sub === 'finished') { try { w.openEndModal(); } catch (e) { em.classList.add('open'); } } else em.classList.remove('open'); }
+    if (rm) rm.classList.toggle('open', sub === 'recommend');
+    if (ce) ce.classList.toggle('open', sub === 'rate');
+    if (rv) rv.style.display = ''; if (ff) ff.classList.remove('open');
+  }
   function setState(s){
+    if (s[0] === 'iv') { frame(true); ivState(s[1]); tag(false); return; }
+    frame(false);
     if (s[0] === 'ended') setMode('event-ended');
     else { setMode(s[0]); var t = tabEl(s[1]); if (t && !t.classList.contains('active')) t.click(); }
     tag(preview && s[0] === 'live');
   }
   function rect(T){
-    var R = T.map(function(e){ return e.getBoundingClientRect(); });
+    var o = ifr ? ifr.getBoundingClientRect() : { left: 0, top: 0 };
+    var R = T.map(function(e){ var b = e.getBoundingClientRect(), x = e.ownerDocument !== document ? o : { left: 0, top: 0 };
+      return { left: b.left + x.left, top: b.top + x.top, right: b.right + x.left, bottom: b.bottom + x.top }; });
     var r = { left: Math.min.apply(null, R.map(function(x){ return x.left; })), top: Math.min.apply(null, R.map(function(x){ return x.top; })),
               right: Math.max.apply(null, R.map(function(x){ return x.right; })), bottom: Math.max.apply(null, R.map(function(x){ return x.bottom; })) };
     r.width = r.right - r.left; r.height = r.bottom - r.top; return r;
@@ -10141,22 +10182,31 @@ window.addEventListener('load',function(){ setTimeout(function(){
     tip.style.left = left + 'px'; tip.style.top = (up ? r.top - p - 14 - th : below) + 'px';
     tip.style.setProperty('--ax', Math.max(16, Math.min(w - 32, mid - left - 8)) + 'px');
   }
+  function words(s, last){
+    ov.querySelector('.ctr-p').textContent = s[3];
+    ov.querySelector('.ctr-n').textContent = ({ live: 'Event day · ', ended: 'After the event · ', iv: 'Interview · ' }[s[0]] || '') + (i + 1) + ' of ' + STEPS.length;
+    ov.querySelector('.ctr-tip').setAttribute('aria-label', 'Event lobby tour, step ' + (i + 1));
+    ov.querySelector('.ctr-back').style.display = i ? '' : 'none';
+    ov.querySelector('.ctr-next').textContent = last ? 'Done' : 'Next';
+  }
   function draw(dir){
     var s = STEPS[i], last = i === STEPS.length - 1;
     setState(s);
-    window.scrollTo(0, 0);
+    if (s[0] === 'iv' && !ifrReady) {               /* the interview screen is still opening: draw this step once it is there */
+      ov.classList.add('lt-wait'); words(s, last);
+      ifrWait = function(){ if (ov && STEPS[i] === s) draw(dir); };
+      return;
+    }
+    ov.classList.remove('lt-wait');
+    if (s[0] !== 'iv') window.scrollTo(0, 0);
     var T = s[2]();
     if (!T.length && hops < STEPS.length) {            /* nothing to light up in this state: go on to the next step */
       var n = i + (dir || 1);
       if (n >= 0 && n < STEPS.length) { hops++; i = n; return draw(dir); }
     }
     hops = 0;
-    if (T.length) { var r = rect(T); if (r.bottom + 230 > window.innerHeight) window.scrollTo(0, Math.max(0, r.top + window.pageYOffset - 150)); }
-    ov.querySelector('.ctr-p').textContent = s[3];
-    ov.querySelector('.ctr-n').textContent = (s[0] === 'live' ? 'Event day · ' : (s[0] === 'ended' ? 'After the event · ' : '')) + (i + 1) + ' of ' + STEPS.length;
-    ov.querySelector('.ctr-tip').setAttribute('aria-label', 'Event lobby tour, step ' + (i + 1));
-    ov.querySelector('.ctr-back').style.display = i ? '' : 'none';
-    ov.querySelector('.ctr-next').textContent = last ? 'Done' : 'Next';
+    if (T.length && s[0] !== 'iv') { var r = rect(T); if (r.bottom + 230 > window.innerHeight) window.scrollTo(0, Math.max(0, r.top + window.pageYOffset - 150)); }
+    words(s, last);
     place(); setTimeout(place, 150); setTimeout(place, 500);
     try { ov.querySelector('.ctr-tip').focus({ preventScroll: true }); } catch (e) {}
   }
@@ -10167,6 +10217,7 @@ window.addEventListener('load',function(){ setTimeout(function(){
     var had = !!ov, st = start;
     if (wel) { wel.remove(); wel = null; }
     if (ov) { ov.remove(); ov = null; }
+    if (ifr) { ifr.remove(); ifr = null; ifrReady = false; ifrWait = null; }
     if (keyOn) { document.removeEventListener('keydown', key, true); keyOn = false; }
     window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true);
     if (had && st) {                                    /* the lobby goes back the way it was */
@@ -10205,7 +10256,7 @@ window.addEventListener('load',function(){ setTimeout(function(){
     wel = document.createElement('div'); wel.id = 'ctrWel'; wel.className = 'ctr-wel';
     wel.innerHTML = '<div class="ctr-wbx" role="dialog" aria-modal="true" aria-labelledby="ctrWt" aria-describedby="ctrWp" tabindex="-1">'
       + '<h2 class="ctr-wt" id="ctrWt">Welcome to your event lobby</h2>'
-      + '<p class="ctr-wp" id="ctrWp">Review your candidates before the event, then interview them here on the event day.</p>'
+      + '<p class="ctr-wp" id="ctrWp">This tour shows what to expect: how to manage your candidates in your lobby before the event, and how they move through it on the event day.</p>'
       + '<div class="ctr-wf"><button type="button" class="ctr-wb ctr-wsk">Skip</button><button type="button" class="ctr-wb ctr-wgo">Take the tour</button></div></div>';
     document.body.appendChild(wel);
     wel.querySelector('.ctr-wsk').onclick = end;
@@ -10227,5 +10278,11 @@ window.addEventListener('load',function(){ setTimeout(function(){
   window.LTOUR = { open: welcome, steps: steps, end: end };
 })();
 </script>
+<style id="lobby-tour-round2-css">
+/* December 5, 2026, round 2: the interview screen shown over the lobby for the interview steps; while it opens, only the dim shows */
+.lt-iv{position:fixed;left:0;top:0;width:100vw;height:100vh;border:0;margin:0;padding:0;z-index:9590;background:#2d2d2d;display:block}
+.ctr-ov.lt-wait .ctr-ring,.ctr-ov.lt-wait .ctr-tip{visibility:hidden}
+.ctr-ov.lt-wait .ctr-spot{width:0!important;height:0!important}
+</style>
 </body>
 </html>

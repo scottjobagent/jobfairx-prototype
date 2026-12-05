@@ -271,6 +271,10 @@ body:not(.ir-ai-off) #notesPanelBtn:hover{background:transparent;color:#595959}
 @media (max-width:1100px){.ir-ai-tip{width:200px}}
 #notesPanelBtn:hover .ir-ai-tip,#notesPanelBtn:focus-visible .ir-ai-tip{opacity:1;visibility:visible;transition:opacity .15s ease,visibility 0s linear 0s}
 </style>
+<style id="ir-no-shift-css">
+/* December 5, 2026: the video area never scrolls sideways (a side panel's typing box getting focus used to shift it) */
+.iv-screen .iv-video-area{overflow:clip!important}
+</style>
 </head>
 <body>
 
@@ -595,6 +599,7 @@ function closeAllPanels() {
   }
   document.getElementById('videoMain').classList.remove('panel-open');
   activePanel = null;
+  var va = document.querySelector('.iv-video-area'); if (va) va.scrollLeft = 0;   /* never left shifted sideways */
 }
 
 function togglePanel(panel) {
@@ -614,8 +619,8 @@ function togglePanel(panel) {
   document.getElementById('videoMain').classList.add('panel-open');
   activePanel = panel;
 
-  if (panel === 'chat') setTimeout(function() { document.getElementById('chatInput').focus(); }, 50);
-  if (panel === 'notes') setTimeout(function() { document.getElementById('notesTextarea').focus(); }, 50);
+  if (panel === 'chat') setTimeout(function() { document.getElementById('chatInput').focus({ preventScroll: true }); }, 50);
+  if (panel === 'notes') setTimeout(function() { document.getElementById('notesTextarea').focus({ preventScroll: true }); }, 50);
 }
 
 function closePanel() {
