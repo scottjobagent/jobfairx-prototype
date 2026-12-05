@@ -7649,7 +7649,10 @@ function cxFiltered(){ return !!(evdFil.length||jobFil.length||rateFil.length||S
 function listHtml(){
   var rows=window.CX_EMPTY?[]:list();
   var h='<div class="cx-titlerow"><div><span class="cx-titlewrap"><span class="cx-title cx-plain">Candidates</span>'
-    +'</span></div></div>';
+    +'</span></div>'
+    /* December 5, 2026 (Scott, Option 1): "Take the tour" starts the tour again (not in the empty state: the tour needs candidates to point at) */
+    +(window.CX_EMPTY?'':'<button type="button" class="cx-tourlink" onclick="CTLINK()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z" fill="currentColor" stroke="none"/></svg><span>Take the tour</span></button>')
+    +'</div>';
 
   h+='<div class="cx-pills mx-pills tb3">'+PILLS.map(function(p){
     var wn=(p.k==='requested'&&!window.CX_EMPTY)?waitingOnYou():0; /* November 27, 2026: an amber dot on Requested = someone there is waiting on you */
@@ -12005,6 +12008,7 @@ body #view-candidates .tn-tip .mx-ptck input{width:14px;height:14px}
     window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true);
     if (had) { try { if (pageOpen()) CXX.closeP(); CXX.setPill(''); } catch (e) {} window.scrollTo(0, 0); }
     window.__ctrOn = 0; swSet(false);
+    if (window.__ctrBack) { var bk = document.querySelector(window.__ctrBack); window.__ctrBack = null; if (bk) { try { bk.focus({ preventScroll: true }); } catch (e) {} } }   /* back to the Take the tour link */
   }
   function ready(){
     var v = document.getElementById('view-candidates'), t = tabs();
@@ -12090,4 +12094,20 @@ body #view-candidates .ap-box .cx-tbl.mx-tbl.lx-tbl{min-width:0}
 #ctrOv .ctr-x:focus-visible{outline:2px solid #0044B3;outline-offset:2px}
 #ctrOv .ctr-x svg{display:block}
 </style>
+<style id="candidates-tour-link-css">
+/* December 5, 2026 (Scott, Option 1): "Take the tour" at the right of the Candidates title starts the tour again */
+#view-candidates .cx-tourlink{margin:0 0 0 auto;align-self:flex-start;flex:none;display:inline-flex;align-items:center;gap:8px;width:auto;height:36px;min-width:0;min-height:0;padding:0 4px;border:0;border-radius:6px;background:none;box-shadow:none;color:#0044B3;font:600 15px/20px 'Noto Sans',-apple-system,system-ui,sans-serif;letter-spacing:0;white-space:nowrap;cursor:pointer}
+#view-candidates .cx-tourlink svg{display:block;flex:none;width:20px;height:20px}
+#view-candidates .cx-tourlink:hover{color:#003399}
+#view-candidates .cx-tourlink:hover span{text-decoration:underline;text-underline-offset:3px}
+#view-candidates .cx-tourlink:focus-visible{outline:2px solid #0044B3;outline-offset:2px}
+</style>
+<script id="candidates-tour-link-js">
+/* December 5, 2026: the Take the tour link opens the tour at step 1 (no welcome window) */
+window.CTLINK = function(){
+  if (!window.CTOUR || !CTOUR.steps) return;
+  CTOUR.steps();
+  if (document.getElementById('ctrOv')) window.__ctrBack = '#view-candidates .cx-tourlink';
+};
+</script>
 </body></html>
