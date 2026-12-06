@@ -9432,8 +9432,24 @@ body.ntx-open .jfx-toast{z-index:10060}
         return '<div class="ntx-note"><div class="ntx-nh">'+who
           + (x.by===ME && NED<0 ? '<span class="ntx-na"><a onclick="NTX.editNote('+i+')">Edit</a><a onclick="NTX.del('+i+')">Delete</a></span>' : '')
           + '</div><div class="ntx-nt">'+esc(x.t)+'</div></div>';
-      }).join('') : '<div class="ntx-none">No notes yet. Notes are only seen by your team.</div>') + '</div>';
+      }).join('') : '') + '</div>';
     return '<div id="ntxTeam">' + h + '</div>';
+  }
+  /* no AI notes (Scott, December 5, 2026: "We need an empty state if they've only added team notes and there's no AI notes"):
+     why there are none, from the interview's format: AI takes notes only in JobFairX video interviews */
+  function aiNoneHtml(s){
+    var c = s.c || {}, m = '';
+    try {
+      if (typeof window.cxM === 'function' && (c.fm || c.iv || c.ev)) m = window.cxM(c);
+      else { var j = document.querySelector('.jm-line .jm'); m = j ? (j.classList.contains('phone') ? 'phone' : (j.classList.contains('person') ? 'person' : 'video')) : ''; }
+    } catch (e) {}
+    var stg = String(c.stage || ''), done = /interviewed|noshow/.test(stg), first = String(s.n || '').split(' ')[0];
+    var why = /noshow/.test(stg) ? first + ' couldn’t make it to this interview.'
+      : m === 'person' ? (done ? 'This interview was in person.' : 'This interview is in person.')
+      : m === 'phone' ? (done ? 'This interview was by phone.' : 'This interview is by phone.')
+      : (done ? 'AI notes were off for this interview.' : 'They show up here after the video interview.');
+    return '<div class="ntx-sh"><h4>'+SPARK+'AI notes</h4></div>'
+      + '<div class="ntx-empty"><span class="ntx-ei">'+SPARK+'</span><h5>No AI notes</h5><p>AI takes notes in JobFairX video interviews. '+why+'</p></div>';
   }
   function aiSecHtml(s){
     return '<div class="ntx-sh"><h4>'+SPARK+'AI notes</h4><div class="ntx-acts" id="ntxAiActs"></div></div>'
@@ -9456,14 +9472,10 @@ body.ntx-open .jfx-toast{z-index:10060}
       var e=document.getElementById('ntxEd'); if(e && keepEd!=null){ e.value=keepEd; NTX.noteTyped(e); }
     }, 0);
     var head = function(title){ return '<div class="ntx-hd"><h3>'+esc(title)+'</h3><div class="ntx-hdr"><button class="ntx-x" title="Close" onclick="NTX.close()">'+XS+'</button></div></div>'; };
-    if(s.ai){
-      h = '<div class="ntx-win wide">' + head('Notes for '+s.n)
-        + '<div class="ntx-cols"><div class="ntx-col"><div class="ntx-sec">'+aiSecHtml(s)+'</div></div>'
-        + '<div class="ntx-col"><div class="ntx-sec">'+teamHtml(s)+'</div></div></div></div>';
-    } else {
-      h = '<div class="ntx-win">' + head('Notes for '+s.n)
-        + '<div class="ntx-bd"><div class="ntx-sec">'+teamHtml(s)+'</div></div></div>';
-    }
+    /* December 5, 2026: always both sides; without AI notes the left side is an empty state */
+    h = '<div class="ntx-win wide">' + head('Notes for '+s.n)
+      + '<div class="ntx-cols"><div class="ntx-col"><div class="ntx-sec">'+(s.ai?aiSecHtml(s):aiNoneHtml(s))+'</div></div>'
+      + '<div class="ntx-col"><div class="ntx-sec">'+teamHtml(s)+'</div></div></div></div>';
     o.innerHTML = h; o.classList.add('open'); acts();
   }
   document.addEventListener('keydown', function(e){
@@ -9759,7 +9771,8 @@ body.ntx-open .jfx-toast{z-index:10060}
   /* the person on a lobby line; the AI notes say the interview's time from the line itself */
   function person(tr){ var n=nameOf(tr), b=tr.querySelector('.notes-link'), iv=null; [].forEach.call(tr.children,function(x){ if(x.classList.contains('lx-ivr')) iv=x; });
     var tm=iv&&iv.previousElementSibling?(txt(iv.previousElementSibling).match(/[A-Z][a-z]+ \d{1,2} · \d{1,2}:\d{2} [AP]M CT/g)||[]):[];
-    return {id:'lb:'+n, n:n, notes:b?(b.getAttribute('data-notes')||''):'', when:tm.length?tm[tm.length-1]:''}; }
+    var pn=tr.closest('[id^="panel-"]');   /* December 5, 2026: Interviewed tab = the interview happened (the notes window's AI side) */
+    return {id:'lb:'+n, n:n, notes:b?(b.getAttribute('data-notes')||''):'', when:tm.length?tm[tm.length-1]:'', stage:(pn&&pn.id==='panel-interviewed')?'interviewed':''}; }
   window.LXN={
     count:function(tr){ return window.NTX ? NTX.count(person(tr)) : 0; },
     has:function(tr){ return window.NTX ? NTX.has(person(tr)) : false; },
@@ -10351,6 +10364,14 @@ html.lt-lock .dev-toggle-corner{z-index:auto!important}
 #ctrOv .ctr-spot.lt-nodim{box-shadow:none!important}
 #ctrOv.lt-wait .lt-dim,#ctrOv.lt-wait .lt-ring2{display:none!important}
 #ctrOv.lt-wait .ctr-spot.lt-nodim{box-shadow:0 0 0 4000px rgba(45,45,45,.55)!important}
+</style>
+<style id="notes-empty-states-css">
+/* December 5, 2026: the notes window's AI notes empty state (a light circle with the sparkle, a title and one line why) */
+#ntxOv .ntx-empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:56px 24px 40px;color:#595959}
+#ntxOv .ntx-empty .ntx-ei{display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;background:#E8F0FE;color:#0044B3;margin-bottom:14px}
+#ntxOv .ntx-empty .ntx-ei svg{width:26px;height:26px}
+#ntxOv .ntx-empty h5{margin:0 0 6px;font-size:16px;line-height:24px;font-weight:600;color:#2d2d2d}
+#ntxOv .ntx-empty p{margin:0;max-width:300px;font-size:14px;line-height:21px}
 </style>
 </body>
 </html>

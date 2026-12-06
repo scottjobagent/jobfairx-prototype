@@ -7975,6 +7975,7 @@ function btn(kind,click,text,icon){
 /* Phase 3 — a candidate's method comes from the event they requested. */
 var CX_EVM={dallas:'video',chicago:'phone',atlanta:'person',houston:'video'};
 function cxM(c){ if(c.fm) return c.fm; var e=(c.iv&&c.iv[0]&&c.iv[0].ev)||c.ev||''; return CX_EVM[e]||'video'; }
+window.cxM=cxM;   /* December 5, 2026: the notes window says why there are no AI notes (in person, by phone) */
 var CX_MP={video:'<polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/>',phone:'<path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1 1 .4 1.9.7 2.8a2 2 0 01-.5 2.1L8.1 9.9a16 16 0 006 6l1.3-1.3a2 2 0 012.1-.4c.9.3 1.8.6 2.8.7a2 2 0 011.7 2z"/>',person:'<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>'};
 var CX_ML={video:'Video',phone:'Phone',person:'In person'};
 /* Self-contained: this view renders during init, before the dashboard block
@@ -8137,7 +8138,7 @@ function profileHtml(){
       +'<div style="padding:14px 0;border-top:1px solid #e4e2e0"><div style="font-size:14px;color:#767676">Apr 20, 9:11 AM</div><div style="font-size:16px;margin-top:3px">'+esc(c.n)+' requested an interview for '+esc(c.job)+'</div></div>')
       /* the person's notes: the same window as everywhere else, in place of a separate note box (November 25, 2026) */
       +'<div style="padding:24px 0 12px"><h2 style="font-size:20px;line-height:30px;margin:0">Notes</h2></div>'
-      +'<button class="cd-btn sec cdx-notes" onclick="CXX.openNotes('+c.id+',this,\'note\')">'+((window.NTX&&NTX.has(c))?'View notes':'Add a note')+'</button></div>';
+      +((window.NTX&&NTX.inline)?NTX.inline(c):'<button class="cd-btn sec cdx-notes" onclick="CXX.openNotes('+c.id+',this,\'note\')">'+((window.NTX&&NTX.has(c))?'View notes':'Add a note')+'</button>')+'</div>';
   }
   h+='</div></div>';
   return h;
@@ -11072,15 +11073,17 @@ body.ntx-open .jfx-toast{z-index:10060}
       return '<button class="cx-note empty" onclick="CXX.openNotes('+c.id+',this,\'note\')">'+pen+(has?'View notes':'Add a note')+'</button>';
     },
     has: function(c){ var s = st(c); return !!(s.ai || s.notes.length); },
+    /* the person's page: a box that fills with the two sides right after the page is drawn */
+    inline: function(c){ st(c); if (IN !== c.id) { EDIT = false; NED = -1; } IN = c.id; setTimeout(fillInline, 0); return '<div id="ntxInline" class="ntx-inline"></div>'; },
     hasAI: function(n){ var d = DATA[n]; return !!(d && d.ai); },
     take: function(c, how){ return true; },
-    open: function(c, how){ st(c); CUR = c.id; EDIT = false; NED = -1; document.body.classList.add('ntx-open'); draw(how); },
-    close: function(){ var o=document.getElementById('ntxOv'); if(o){ o.classList.remove('open'); o.innerHTML=''; } CUR=null; EDIT=false; NED=-1; document.body.classList.remove('ntx-open'); },
-    typed: function(el){ var b=document.getElementById('ntxAddBtn'); if(b) b.disabled = !el.value.trim(); },
+    open: function(c, how){ var ih = inlineHost(); if (ih) ih.innerHTML = ''; st(c); CUR = c.id; EDIT = false; NED = -1; document.body.classList.add('ntx-open'); draw(how); },
+    close: function(){ var o=document.getElementById('ntxOv'); if(o){ o.classList.remove('open'); o.innerHTML=''; } CUR=null; EDIT=false; NED=-1; document.body.classList.remove('ntx-open'); if (IN != null && inlineHost()) fillInline(); },
+    typed: function(el){ var b=document.getElementById('ntxAddBtn'); if(b) b.disabled = !el.value.trim(); if (S[CUR]) S[CUR].draft = el.value; },
     add: function(){ var ta=document.getElementById('ntxTa'); var t=(ta&&ta.value||'').trim(); if(!t) return;
       /* the window closes after Add note; the green message says it was saved (Scott, November 25, 2026: "Once I click
          Add Note, the box should leave") */
-      var nm=S[CUR].n; S[CUR].notes.unshift({by:ME, at:'Just now', t:t}); sync(); NTX.close(); redraw();
+      var nm=S[CUR].n; S[CUR].notes.unshift({by:ME, at:'Just now', t:t}); S[CUR].draft=''; sync(); NTX.close(); redraw();
       say('Your note for '+esc(nm)+' was saved.'); },
     del: function(i){ S[CUR].notes.splice(i,1); if(NED===i) NED=-1; else if(NED>i) NED--; sync(); drawTeam(); redraw(); },
     /* Edit on a team note: the note turns into a text box with Cancel and Save, in place */
@@ -11130,8 +11133,39 @@ body.ntx-open .jfx-toast{z-index:10060}
         return '<div class="ntx-note"><div class="ntx-nh">'+who
           + (x.by===ME && NED<0 ? '<span class="ntx-na"><a onclick="NTX.editNote('+i+')">Edit</a><a onclick="NTX.del('+i+')">Delete</a></span>' : '')
           + '</div><div class="ntx-nt">'+esc(x.t)+'</div></div>';
-      }).join('') : '<div class="ntx-none">No notes yet. Notes are only seen by your team.</div>') + '</div>';
+      }).join('') : '') + '</div>';
     return '<div id="ntxTeam">' + h + '</div>';
+  }
+  /* no AI notes (Scott, December 5, 2026: "We need an empty state if they've only added team notes and there's no AI notes"):
+     why there are none, from the interview's format: AI takes notes only in JobFairX video interviews */
+  /* December 5, 2026 (Scott, Option 1): the person's page shows the notes in place, on its Activity & notes tab. IN is the
+     person whose notes are there; while the notes window is open it owns the notes (and the ids), then the tab fills again */
+  var IN = null;
+  function inlineHost(){ return document.getElementById('ntxInline'); }
+  function colsHtml(s){
+    return '<div class="ntx-cols"><div class="ntx-col"><div class="ntx-sec">'+(s.ai?aiSecHtml(s):aiNoneHtml(s))+'</div></div>'
+      + '<div class="ntx-col"><div class="ntx-sec">'+teamHtml(s)+'</div></div></div>';
+  }
+  function fillInline(){
+    var h = inlineHost(); if (!h || IN == null || !S[IN]) return;
+    if (document.body.classList.contains('ntx-open')) { h.innerHTML = ''; return; }
+    CUR = IN; var s = S[IN];
+    h.innerHTML = colsHtml(s); acts();
+    var ta = document.getElementById('ntxTa'); if (ta && s.draft) { ta.value = s.draft; NTX.typed(ta); }
+  }
+  function aiNoneHtml(s){
+    var c = s.c || {}, m = '';
+    try {
+      if (typeof window.cxM === 'function' && (c.fm || c.iv || c.ev)) m = window.cxM(c);
+      else { var j = document.querySelector('.jm-line .jm'); m = j ? (j.classList.contains('phone') ? 'phone' : (j.classList.contains('person') ? 'person' : 'video')) : ''; }
+    } catch (e) {}
+    var stg = String(c.stage || ''), done = /interviewed|noshow/.test(stg), first = String(s.n || '').split(' ')[0];
+    var why = /noshow/.test(stg) ? first + ' couldn’t make it to this interview.'
+      : m === 'person' ? (done ? 'This interview was in person.' : 'This interview is in person.')
+      : m === 'phone' ? (done ? 'This interview was by phone.' : 'This interview is by phone.')
+      : (done ? 'AI notes were off for this interview.' : 'They show up here after the video interview.');
+    return '<div class="ntx-sh"><h4>'+SPARK+'AI notes</h4></div>'
+      + '<div class="ntx-empty"><span class="ntx-ei">'+SPARK+'</span><h5>No AI notes</h5><p>AI takes notes in JobFairX video interviews. '+why+'</p></div>';
   }
   function aiSecHtml(s){
     return '<div class="ntx-sh"><h4>'+SPARK+'AI notes</h4><div class="ntx-acts" id="ntxAiActs"></div></div>'
@@ -11148,20 +11182,17 @@ body.ntx-open .jfx-toast{z-index:10060}
     return o;
   }
   function draw(how){
+    if (!document.body.classList.contains('ntx-open') && IN != null && CUR === IN && inlineHost()) { fillInline(); return; }   /* the notes in place on the person's page */
     var s=S[CUR], o=ov(), h, ta0=document.getElementById('ntxTa'), keep=ta0?ta0.value:'', ed0=document.getElementById('ntxEd'), keepEd=ed0?ed0.value:null;
     setTimeout(function(){
       var t=document.getElementById('ntxTa'); if(t && keep && !t.value){ t.value=keep; NTX.typed(t); }
       var e=document.getElementById('ntxEd'); if(e && keepEd!=null){ e.value=keepEd; NTX.noteTyped(e); }
     }, 0);
     var head = function(title){ return '<div class="ntx-hd"><h3>'+esc(title)+'</h3><div class="ntx-hdr"><button class="ntx-x" title="Close" onclick="NTX.close()">'+XS+'</button></div></div>'; };
-    if(s.ai){
-      h = '<div class="ntx-win wide">' + head('Notes for '+s.n)
-        + '<div class="ntx-cols"><div class="ntx-col"><div class="ntx-sec">'+aiSecHtml(s)+'</div></div>'
-        + '<div class="ntx-col"><div class="ntx-sec">'+teamHtml(s)+'</div></div></div></div>';
-    } else {
-      h = '<div class="ntx-win">' + head('Notes for '+s.n)
-        + '<div class="ntx-bd"><div class="ntx-sec">'+teamHtml(s)+'</div></div></div>';
-    }
+    /* December 5, 2026: always both sides; without AI notes the left side is an empty state */
+    h = '<div class="ntx-win wide">' + head('Notes for '+s.n)
+      + '<div class="ntx-cols"><div class="ntx-col"><div class="ntx-sec">'+(s.ai?aiSecHtml(s):aiNoneHtml(s))+'</div></div>'
+      + '<div class="ntx-col"><div class="ntx-sec">'+teamHtml(s)+'</div></div></div></div>';
     o.innerHTML = h; o.classList.add('open'); acts();
   }
   document.addEventListener('keydown', function(e){
@@ -12227,5 +12258,24 @@ body #view-candidates .ct-tbl td > .ct-fbw:first-child{margin-top:0}
 <style id="candidates-all-examples-css">
 /* December 5, 2026: who the waiting line is on, in grey under the status ("Awaiting candidate's response") */
 body #view-candidates .ct-tbl .ct-ss.sub{font-size:13px;color:#767676;margin-top:2px}
+</style>
+<style id="notes-empty-states-css">
+/* December 5, 2026: the notes window's AI notes empty state (a light circle with the sparkle, a title and one line why) */
+#ntxOv .ntx-empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:56px 24px 40px;color:#595959}
+#ntxOv .ntx-empty .ntx-ei{display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;background:#E8F0FE;color:#0044B3;margin-bottom:14px}
+#ntxOv .ntx-empty .ntx-ei svg{width:26px;height:26px}
+#ntxOv .ntx-empty h5{margin:0 0 6px;font-size:16px;line-height:24px;font-weight:600;color:#2d2d2d}
+#ntxOv .ntx-empty p{margin:0;max-width:300px;font-size:14px;line-height:21px}
+</style>
+<style id="notes-inline-tab-css">
+/* December 5, 2026 (Scott, Option 1): the notes on the person's Activity & notes tab, the notes window's two sides in a box */
+.ntx-inline{border:1px solid #e4e2e0;border-radius:12px;background:#fff;margin:4px 0 32px;font-family:"Noto Sans",-apple-system,system-ui,sans-serif;color:#2d2d2d;text-align:left}
+.ntx-inline:empty{display:none}
+.ntx-inline .ntx-cols > .ntx-col{overflow:visible}
+.ntx-inline .ntx-empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:36px 24px 28px;color:#595959}
+.ntx-inline .ntx-empty .ntx-ei{display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;background:#E8F0FE;color:#0044B3;margin-bottom:14px}
+.ntx-inline .ntx-empty .ntx-ei svg{width:26px;height:26px}
+.ntx-inline .ntx-empty h5{margin:0 0 6px;font-size:16px;line-height:24px;font-weight:600;color:#2d2d2d}
+.ntx-inline .ntx-empty p{margin:0;max-width:300px;font-size:14px;line-height:21px}
 </style>
 </body></html>
