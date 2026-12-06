@@ -9360,6 +9360,9 @@ body.ntx-open .jfx-toast{z-index:10060}
     return S[c.id];
   }
   /* the person's note follows the team's latest note */
+  var DELAT = null, DELSKIP = false;   /* the Delete note window: which note, and "Don't show this message again" (this visit) */
+  /* after a delete the keyboard goes back to the add box (once the notes are drawn again), without moving the page */
+  function afterDel(){ setTimeout(function(){ var ta=document.getElementById('ntxTa'); if(ta) try{ ta.focus({preventScroll:true}); }catch(e){ ta.focus(); } }, 30); }
   function sync(){ var s=S[CUR]; if(s && s.c) s.c.notes = s.notes.length ? s.notes[0].t : ''; }
   function aiHtml(ai){
     return ai.map(function(q){ return '<h5>'+esc(q[0])+'</h5><ul>'+q[1].map(function(b){ return '<li>'+esc(b)+'</li>'; }).join('')+'</ul>'; }).join('');
@@ -9385,6 +9388,34 @@ body.ntx-open .jfx-toast{z-index:10060}
       var nm=S[CUR].n; S[CUR].notes.unshift({by:ME, at:'Just now', t:t}); sync(); NTX.close(); redraw();
       say('Your note for '+esc(nm)+' was saved.'); },
     del: function(i){ S[CUR].notes.splice(i,1); if(NED===i) NED=-1; else if(NED>i) NED--; sync(); drawTeam(); redraw(); },
+    /* December 5, 2026 (Scott: "when I click delete, I should be asked to confirm"): Delete asks first, in the app's
+       confirm window, unless "Don't show this message again" was ticked on this visit */
+    askDel: function(i, el){
+      if (DELSKIP) { NTX.del(i); afterDel(); return; }
+      DELAT = { i:i, cur:CUR, back:el||null };
+      var m = document.getElementById('ntxDelModal');
+      if (!m) {
+        m = document.createElement('div'); m.className = 'decline-modal-overlay'; m.id = 'ntxDelModal';
+        m.innerHTML = '<div class="decline-modal" role="dialog" aria-modal="true" aria-labelledby="ntxDelT">'
+          + '<div class="decline-modal-header" id="ntxDelT">Delete note</div>'
+          + '<div class="decline-modal-body">Are you sure you want to delete the note? This can\u2019t be undone.</div>'
+          + '<label class="decline-modal-checkbox"><input type="checkbox" id="ntxDelSkip">Don\u2019t show this message again</label>'
+          + '<div class="decline-modal-actions"><button type="button" class="decline-cancel" onclick="NTX.delCancel()">Cancel</button>'
+          + '<button type="button" class="decline-confirm" onclick="NTX.delYes()">Delete</button></div></div>';
+        document.body.appendChild(m);
+        m.addEventListener('click', function(e){ if (e.target === m) NTX.delCancel(); });
+      }
+      var cb = document.getElementById('ntxDelSkip'); if (cb) cb.checked = false;
+      m.classList.add('open');
+      var c0 = m.querySelector('.decline-cancel'); if (c0) c0.focus();
+    },
+    delCancel: function(){ var m=document.getElementById('ntxDelModal'); if(m) m.classList.remove('open');
+      var b = DELAT && DELAT.back; DELAT = null; if (b && document.body.contains(b)) b.focus(); },
+    delYes: function(){ var m=document.getElementById('ntxDelModal'), cb=document.getElementById('ntxDelSkip');
+      if (cb && cb.checked) DELSKIP = true;
+      if (m) m.classList.remove('open');
+      var a = DELAT; DELAT = null; if (!a || !S[a.cur]) return;
+      CUR = a.cur; NTX.del(a.i); afterDel(); },
     /* Edit on a team note: the note turns into a text box with Cancel and Save, in place */
     editNote: function(i){ NED=i; drawTeam(); var ta=document.getElementById('ntxEd'); if(ta){ ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } },
     noteTyped: function(el){ var b=document.getElementById('ntxEdSave'); if(b) b.disabled = !el.value.trim(); },
@@ -9430,7 +9461,7 @@ body.ntx-open .jfx-toast{z-index:10060}
           + '<textarea class="ntx-edta" id="ntxEd" oninput="NTX.noteTyped(this)">'+esc(x.t)+'</textarea>'
           + '<div class="row"><button class="ntx-btn" onclick="NTX.noteCancel()">Cancel</button><button class="ntx-btn p" id="ntxEdSave" onclick="NTX.noteSave()">Save</button></div></div>';
         return '<div class="ntx-note"><div class="ntx-nh">'+who
-          + (x.by===ME && NED<0 ? '<span class="ntx-na"><a onclick="NTX.editNote('+i+')">Edit</a><a onclick="NTX.del('+i+')">Delete</a></span>' : '')
+          + (x.by===ME && NED<0 ? '<span class="ntx-na"><button type="button" class="ntx-lk" onclick="NTX.editNote('+i+')">Edit</button><button type="button" class="ntx-lk" onclick="NTX.askDel('+i+',this)">Delete</button></span>' : '')
           + '</div><div class="ntx-nt">'+esc(x.t)+'</div></div>';
       }).join('') : '') + '</div>';
     return '<div id="ntxTeam">' + h + '</div>';
@@ -9478,6 +9509,10 @@ body.ntx-open .jfx-toast{z-index:10060}
       + '<div class="ntx-col"><div class="ntx-sec">'+teamHtml(s)+'</div></div></div></div>';
     o.innerHTML = h; o.classList.add('open'); acts();
   }
+  window.addEventListener('keydown', function(e){
+    var m = document.getElementById('ntxDelModal');
+    if (e.key === 'Escape' && m && m.classList.contains('open')) { e.stopPropagation(); e.preventDefault(); NTX.delCancel(); }
+  }, true);
   document.addEventListener('keydown', function(e){
     if(e.key!=='Escape' || CUR==null) return;
     if(NED>=0){ NTX.noteCancel(); return; }
@@ -10378,6 +10413,14 @@ html.lt-lock .dev-toggle-corner{z-index:auto!important}
    line and stays inside its box: the notes window and the person's Activity & notes tab */
 .ntx-sec, .ntx-nt, .ntx-inline, #ntxOv .ntx-win{overflow-wrap:anywhere;word-break:break-word}
 .ntx-cols > .ntx-col{min-width:0}
+</style>
+<style id="notes-links-confirm-css">
+/* December 5, 2026 (Scott's Looms "Fix Link Colors for UI Consistency" and "Confirm Before Deleting Notes"): Edit and Delete on
+   a team note are blue links (real buttons, so the keyboard reaches them); the Delete note window sits above the notes window */
+.ntx-na .ntx-lk{background:none;border:0;padding:0;margin:0;font-family:inherit;font-size:13px;line-height:20px;font-weight:600;color:#0044B3;cursor:pointer;text-decoration:none;border-radius:2px}
+.ntx-na .ntx-lk:hover{text-decoration:underline;color:#00245B}
+.ntx-na .ntx-lk:focus-visible{outline:2px solid #0044B3;outline-offset:2px}
+#ntxDelModal{z-index:10100}
 </style>
 </body>
 </html>
