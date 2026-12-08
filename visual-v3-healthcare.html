@@ -7484,6 +7484,19 @@ function tKey(t){ var M={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,O
 
 /* November 27, 2026: the people waiting on you = a request you have not accepted, rescheduled or declined */
   function waitingOnYou(){return allRows().filter(function(r){ return r.stage==='requested'&&!(r.c&&r.c.prop)&&(!evScope||(EVS[r.ev]&&EVS[r.ev].n===evScope));}).length;}
+/* December 8, 2026 (Scott: "Let's also put when there's applied an orange dot there"): the people who applied since the
+   employer last opened Applied. The prototype stands in the newest three applicants (no times sent yet); opening Applied
+   clears them for the visit. The app keeps when each employer last opened Applied on their account. */
+var APSEEN=false, NEWAP=null;
+function newApplicants(){
+  if(APSEEN) return 0;
+  if(!NEWAP){ var ap=allRows().filter(function(r){ return r.stage==='sourced'&&!(r.c&&r.c.invitedApplied); });
+    if(!ap.length) return 0;   /* the applicants are not in yet: pick the newest once they are */
+    ap.sort(function(a,b){ return newKey(a)-newKey(b); });
+    NEWAP={}; ap.slice(0,3).forEach(function(r){ NEWAP[r.c.id]=1; }); }
+  return allRows().filter(function(r){ return r.stage==='sourced'&&!(r.c&&r.c.invitedApplied)&&NEWAP[r.c.id]
+    &&(!evScope||(EVS[r.ev]&&EVS[r.ev].n===evScope)); }).length;
+}
   /* All (Scott, December 5, 2026: "If we can just show each stage so Brandon sees each stage, that's all we need"): the first
    candidate of each status, in the list's order */
 function ctKind(r){ var c=r.c, st=r.stage;
@@ -7679,11 +7692,12 @@ function listHtml(){
     +(window.CX_EMPTY?'':'<button type="button" class="cx-tourlink" onclick="CTLINK()"><span>Take the tour</span></button>')
     +'</div>';
 
+  if(pill==='sourced') APSEEN=true;   /* December 8, 2026: opening Applied clears its orange dot */
   h+='<div class="cx-pills mx-pills tb3">'+PILLS.map(function(p){
-    var wn=(p.k==='requested'&&!window.CX_EMPTY)?waitingOnYou():0; /* November 27, 2026: an amber dot on Requested = someone there is waiting on you */
-      var b='<button class="cx-pill'+(pill===p.k?' on':'')+(wn?' rq-has':'')+'" onclick="CXX.tipQuiet();CXX.setPill(\''+p.k+'\')"'
-        +(wn?' aria-label="'+p.l+' ('+countFor(p.k)+'), '+wn+' waiting on you"':'')+'>'+p.l+'<span class="tb-c">'+(window.CX_EMPTY?0:countFor(p.k))+'</span>'
-        +(wn?'<span class="rq-dot" aria-hidden="true"></span>'+(tnShow()?'':'<span class="rq-tip" aria-hidden="true">'+wn+' waiting on you</span>'):'')+'</button>';
+    var wn=(p.k==='requested'&&!window.CX_EMPTY)?waitingOnYou():0, na=(p.k==='sourced'&&!window.CX_EMPTY)?newApplicants():0; /* November 27, 2026: an amber dot on Requested = someone there is waiting on you */
+      var b='<button class="cx-pill'+(pill===p.k?' on':'')+((wn||na)?' rq-has':'')+'" onclick="CXX.tipQuiet();CXX.setPill(\''+p.k+'\')"'
+        +(wn?' aria-label="'+p.l+' ('+countFor(p.k)+'), '+wn+' waiting on you"':'')+(na?' aria-label="'+p.l+' ('+countFor(p.k)+'), '+na+(na===1?' new applicant':' new applicants')+'"':'')+'>'+p.l+'<span class="tb-c">'+(window.CX_EMPTY?0:countFor(p.k))+'</span>'
+        +(wn?'<span class="rq-dot" aria-hidden="true"></span>'+(tnShow()?'':'<span class="rq-tip" aria-hidden="true">'+wn+' waiting on you</span>'):'')+(na?'<span class="rq-dot" aria-hidden="true"></span><span class="rq-tip" aria-hidden="true">'+na+(na===1?' new applicant':' new applicants')+'</span>':'')+'</button>';
     /* Scott, November 24, 2026: no "i" on the Applied tab. Resting the mouse on the tab shows the note, and the note has a tick
        box to stop it from showing again. The tab sits in a wrapper so the note and its tick box are beside the button, not
        inside it (a tick box inside a button would press the tab too). */
