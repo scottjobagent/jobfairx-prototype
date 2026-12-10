@@ -9024,7 +9024,12 @@ a.jm-cp-num:hover { color:#0044B3; }
 <style id="lobby-more-css">
 /* one link under Name: "View resume" and "Message" moved into the three dots at the end of the line (Scott, November 24, 2026).
    The two links stay in the page, not drawn, because the lobby's own code still reaches for them. */
-.live-table td .review-actions{display:none}
+/* December 10, 2026: "View resume" is back under every name (a customer could not find the resumes); "Message" stays out of
+   sight, because "Send a message" is in the three dots. The Interviews page's look: 13px, underlined, 3px under the name. */
+.live-table td .review-actions{display:flex;gap:12px;margin-top:3px;line-height:18px;flex-wrap:wrap}
+.live-table td .review-actions a{font-size:13px;font-weight:400;color:#0044B3;text-decoration:underline;cursor:pointer}
+.live-table td .review-actions a:hover{color:#003399}
+.live-table td .review-actions a:not([onclick*="openResumeModal"]){display:none}
 .live-table td .lb-actwrap{display:flex;align-items:center;gap:8px}
 .live-table td .lb-more{position:relative;display:inline-flex;flex:0 0 auto}
 .live-table td .lb-more .row-dots{width:36px;height:36px}
@@ -10422,5 +10427,36 @@ html.lt-lock .dev-toggle-corner{z-index:auto!important}
 .ntx-na .ntx-lk:focus-visible{outline:2px solid #0044B3;outline-offset:2px}
 #ntxDelModal{z-index:10100}
 </style>
+
+<script id="lobby-actions-head-js">
+/* "Actions" above the three dots in every lobby list (Scott, December 10, 2026, the same word as the Interviews page). A list
+   with nothing there gets the word; in Waiting rooms the dots share the Status cell, so the word sits at the right end of that
+   heading. It lines up with the right edge of the three dots under it, and only lists with three dots on a line get it. */
+(function(){
+  function head(t){
+    var ths=t.querySelectorAll('thead th'); if(!ths.length) return null;
+    var th=ths[ths.length-1], sp=th.querySelector('.lb-acth'); if(sp) return sp;
+    var tx=th.textContent.replace(/\s+/g,' ').trim(); if(/Action/.test(tx)) return null;
+    if(!tx){ th.innerHTML='<span class="lb-acth">Actions</span>'; th.style.textAlign='right'; }
+    else { if(th.getAttribute('data-lx-base')==null) th.setAttribute('data-lx-base',tx);   /* the list code reads this heading by its own word */
+      th.insertAdjacentHTML('beforeend','<span class="lb-acth" style="float:right">Actions</span>'); }
+    return th.querySelector('.lb-acth');
+  }
+  function line(t,sp){
+    if(!sp||!t.offsetParent) return;
+    var r=-1; [].forEach.call(t.querySelectorAll('tbody .row-dots'),function(b){ if(b.offsetParent){ var x=b.getBoundingClientRect().right; if(x>r) r=x; } });
+    if(r<0) return;
+    var th=sp.closest('th'), diff=sp.getBoundingClientRect().right-r;
+    if(Math.abs(diff)>0.5){ var p=parseFloat(getComputedStyle(th).paddingRight)||0; th.style.paddingRight=Math.max(0,p+diff)+'px'; }
+  }
+  function all(){ [].forEach.call(document.querySelectorAll('table.live-table'),function(t){ if(t.querySelector('tbody .row-dots')) line(t,head(t)); }); }
+  var tm=null; function soon(){ if(tm) return; tm=setTimeout(function(){ tm=null; all(); },120); }
+  function start(){ all(); try{ new MutationObserver(soon).observe(document.body,{childList:true,subtree:true}); }catch(e){} }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
+  window.addEventListener('load',function(){ setTimeout(all,200); });
+  document.addEventListener('click',soon,true);       /* a list that was hidden is measured once its tab is open */
+  window.addEventListener('resize',soon);
+})();
+</script>
 </body>
 </html>

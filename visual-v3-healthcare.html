@@ -8029,7 +8029,6 @@ function headHtml(c){
     +'<div class="cd-pfmeta">'+ico('pin')+esc(c.loc)+'</div></div>'
     +'<div class="r"><span style="position:relative"><button class="cd-more" onclick="CXX.toggleMenu(event)">'+ico('dots')+'</button>'
     +(menu?'<span class="cx-menu" style="display:block;right:0;top:48px;left:auto">'
-        +(c.stage==='scheduled'?'<button class="dgr" onclick="CXX.toggleMenu(event);CXX.cancelIv('+c.id+')">Cancel interview</button>':'')
         +(c.stage==='interviewed'?'<button onclick="CXX.toggleMenu(event);CXX.sched('+c.id+')">Schedule follow-up interview</button>':'')
         +'<button onclick="CXX.toggleMenu(event);return NTXF.resumeById('+c.id+')">Download resume</button>'
       +'</span>':'')+'</span></div>'
@@ -8702,7 +8701,8 @@ function statusCard(c){
     var today=c.iv.some(function(x){return x.k==='soon'&&x.ev===TODAY;}), by=(r.lead&&r.lead.by&&r.lead.by!=='Not assigned')?' &middot; Interviewer: '+esc(r.lead.by):'';
     k='Interview scheduled'; tag=scTag('Confirmed','green');
     t=esc(fmt)+' &middot; '+scWhen(rTime(r)); sub=esc(ev)+by;
-    acts=(today?scB('p','CXX.goLobby()','Go to lobby'):'')+scB(today?'o':'p','CXX.sched('+id+')','Reschedule');
+    acts=(today?scB('p','CXX.goLobby()','Go to lobby'):'')+scB(today?'o':'p','CXX.sched('+id+')','Reschedule')
+      +'<button type="button" class="sc-cx" onclick="CXX.cancelIv('+id+')">Cancel interview</button>';   /* December 10, 2026: Cancel interview on the card, under Reschedule */
   } else if(st==='interviewed'){
     var by2=(r.lead&&r.lead.by&&r.lead.by!=='Not assigned')?' &middot; Interviewer: '+esc(r.lead.by):'';
     k='Interviewed'; t=esc(fmt)+' &middot; '+scWhen(rTime(r)); sub=esc(ev)+by2;
@@ -10555,7 +10555,8 @@ document.addEventListener('click', function(e){
     if(OPEN||FOPEN>=0||TOPEN||ROPEN||RPICK!=null){ OPEN=''; FOPEN=-1; TOPEN=''; ROPEN=false; RPICK=null; draw(); } });
   function menu(k,items){ return '<span class="iv2-mw"><button class="iv2-dots" title="More actions" onclick="IV2.dots(\''+k+'\')"><span></span><span></span><span></span></button>'
     +(OPEN===k?'<span class="iv2-menu" onclick="IV2.keep()">'+items.map(function(x){return '<button'+(x[2]?' class="dgr"':'')+' onclick="'+x[1]+'">'+x[0]+'</button>';}).join('')+'</span>':'')+'</span>'; }
-  function who(r){ return '<button class="iv2-name" onclick="IV2.open('+r.id+')">'+esc(r.n)+'</button>'; }
+  function who(r){ return '<button class="iv2-name" onclick="IV2.open('+r.id+')">'+esc(r.n)+'</button>'
+    +'<div class="pt-lk"><a onclick="IV2.open('+r.id+');CXX.rowAct('+r.id+',\'View resume\')">View resume</a></div>'; }   /* December 10, 2026: View resume under every name on Upcoming and Past (Message stays in the three dots) */
   /* the three dots' note entry: "View notes" once the person has any notes, AI notes included, "Add a note" before: the
      Candidates list's words (November 25, 2026); the same window shows them and lets you add or change them */
   function noteLbl(r){ return (r.nt || (window.NTX && NTX.hasAI(r.n))) ? 'View notes' : 'Add a note'; }
@@ -10620,7 +10621,7 @@ document.addEventListener('click', function(e){
     IDS[0]=rows.map(function(r){return r.id;});
     var h='<div class="iv2-hd">'+title(0,'Upcoming interviews',rows.length,all.length,o)+'</div>';
     h+='<table class="iv2-tbl iv2-up"><colgroup><col class="u1"><col class="u3"><col class="u4"><col class="u2"><col class="u6"></colgroup>'
-      +'<thead><tr>'+sortTh(0,'name','Candidate')+filTh(0,'Interview location',o)+'<th>Job</th>'+sortTh(0,'time','Interview time')+'<th></th></tr></thead><tbody>';   /* December 5, 2026: no Interviewer column */
+      +'<thead><tr>'+sortTh(0,'name','Candidate')+filTh(0,'Interview location',o)+'<th>Job</th>'+sortTh(0,'time','Interview time')+'<th class="iv2-acth">Actions</th></tr></thead><tbody>';   /* December 5, 2026: no Interviewer column */
     rows.forEach(function(r){
       h+='<tr><td>'+who(r)+'</td><td>'+r.chip+'</td><td>'+esc(r.job)+'</td><td>'+when(r.time)+'</td>'
         +'<td class="iv2-acts"><div class="iv2-actw">'
@@ -10682,7 +10683,7 @@ document.addEventListener('click', function(e){
     IDS[2]=rows.map(function(r){return r.id;});
     var h='<div class="iv2-hd">'+title(2,'Past interviews',rows.length,all.length,o,resChip(ro))+'</div>';
     h+='<table class="iv2-tbl"><colgroup><col class="q1"><col class="q3"><col class="q4"><col class="q2"><col class="q5"><col class="q6"><col class="q7"></colgroup>'
-      +'<thead><tr>'+sortTh(2,'name','Candidate')+filTh(2,'Interview location',o)+'<th>Job</th>'+sortTh(2,'time','Interview time')+'<th>Interviewer</th>'+resTh(ro)+'<th></th></tr></thead><tbody>';
+      +'<thead><tr>'+sortTh(2,'name','Candidate')+filTh(2,'Interview location',o)+'<th>Job</th>'+sortTh(2,'time','Interview time')+'<th>Interviewer</th>'+resTh(ro)+'<th class="iv2-acth">Actions</th></tr></thead><tbody>';
     rows.forEach(function(r){
       h+='<tr><td>'+who(r)+'</td><td>'+r.chip+'</td><td>'+esc(r.job)+'</td><td>'+when(r.time)+'</td><td>'+by(r)+'</td><td>'+resCell(r)+'</td>'
         +'<td class="iv2-acts"><div class="iv2-actw">'+menu('x'+r.id,[['View details','IV2.open('+r.id+')'],['Schedule follow-up interview','IV2.act(\'sched\','+r.id+')'],[noteLbl(r),'IV2.note('+r.id+')'],['Send a message','IV2.msg('+r.id+')']])+'</div></td></tr>';
@@ -10767,7 +10768,7 @@ document.addEventListener('click', function(e){
     /* the lobby belongs to an event: keep Events lit in the left menu */
     document.querySelectorAll('.nav-item').forEach(function(n){ n.classList.remove('active'); });
     var nv=document.getElementById('nav-events'); if(nv) nv.classList.add('active');
-    CXX.lobArrive(P); window.scrollTo(0,0);
+    CXX.lobArrive(P); if(!P.cv) window.scrollTo(0,0);   /* December 10, 2026: View resume from the lobby stays at the resume */
   }
   if(document.readyState==='complete') setTimeout(go,0); else window.addEventListener('load',function(){ setTimeout(go,0); });
 })();
@@ -12341,5 +12342,15 @@ body #view-candidates .ct-tbl .ct-ss.sub{font-size:13px;color:#767676;margin-top
 .ntx-na .ntx-lk:hover{text-decoration:underline;color:#00245B}
 .ntx-na .ntx-lk:focus-visible{outline:2px solid #0044B3;outline-offset:2px}
 #ntxDelModal{z-index:10100}
+</style>
+
+<style id="view-resume-dec10-css">
+/* December 10, 2026: "Actions" above the three dots on Upcoming and Past, its right edge over the dots' */
+#view-interviews .iv2-tbl th.iv2-acth{text-align:right}
+/* December 10, 2026: "Cancel interview" on the interview card, a red link under Reschedule (the three dots menu's red) */
+body #view-candidates .sc-acts:has(.sc-cx){flex-wrap:wrap;justify-content:flex-end;row-gap:8px;max-width:240px}
+body #view-candidates .sc-acts .sc-cx{flex-basis:100%;text-align:right;background:none;border:0;padding:0 2px 0 0;height:auto;line-height:20px;
+  font:inherit;font-size:14px;font-weight:600;color:#A9252B;cursor:pointer;white-space:nowrap}
+body #view-candidates .sc-acts .sc-cx:hover{text-decoration:underline}
 </style>
 </body></html>
